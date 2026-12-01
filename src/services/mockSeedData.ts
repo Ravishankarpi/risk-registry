@@ -132,7 +132,7 @@ export const INITIAL_REMINDER_CONFIG: IReminderConfig = {
   },
 };
 
-export const INITIAL_RISKS: IRiskItem[] = [
+const SAMPLE_RISKS: IRiskItem[] = [
   {
     id: 'risk-1',
     riskId: '2021-R11',
@@ -513,3 +513,134 @@ export const INITIAL_RISKS: IRiskItem[] = [
     updatedAt: '2026-02-01',
   },
 ];
+
+// Deterministic generated risks spread over the last three years, weighted toward recent weeks,
+// so Day / Week / Month / Quarter / Year dashboard views all have data to show.
+const buildGeneratedRisks = (): IRiskItem[] => {
+  let seed = 42;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const pick = <T,>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
+
+  const DAY_MS = 86400000;
+  const SPAN_DAYS = 1095;
+  const today = new Date();
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const toDateStr = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+  const scales: Record<IRiskItem['riskRating'], [string, string]> = {
+    Critical: ['5 - Almost Certain', '5 - Critical'],
+    High: ['4 - High', '4 - Major'],
+    Medium: ['3 - Medium', '3 - Moderate'],
+    Low: ['2 - Low', '2 - Minor'],
+  };
+  const owners = ['Abdulla Al-Emadi', 'Noura Al Sada', 'Fahad Al-Kuwari', 'Sekar Thangavel', 'Mariam Al-Thani', 'Khalid Hassan'];
+  const departments = ['ITGSIM', 'ITS&S', 'CPD', 'CO-Security', 'Enterprise Architecture', 'Infrastructure & Cloud Operations', 'Digital Solutions'];
+  const threats = [
+    'Ransomware Attack',
+    'Phishing & Social Engineering',
+    'Data Breach / Unauthorized Data Disclosure',
+    'System Outage / Service Interruption',
+    'Inadequate Access Control / Privilege Creep',
+    'Malicious Code & Hacking',
+  ];
+  const categories = ['Process', 'Technology', 'People & Governance', 'Third-Party / Vendor'];
+  const sources = ['IT Risk Assessment 2023', 'Periodic Risk Assessment 2025', 'External Audit 2025', 'Internal Security Review'];
+
+  // Last 3 years, one bucket per calendar month. Each month gets 40–110 risks, and no status or rating exceeds MONTH_CAP.
+  const MONTH_CAP = 30;
+  const statusKeys: IRiskItem['status'][] = ['Closed', 'In Progress', 'Accepted', 'Transferred'];
+  const ratingKeys: IRiskItem['riskRating'][] = ['Critical', 'High', 'Medium', 'Low'];
+  const distribute = (total: number, weights: number[]) => {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const counts = weights.map((w) => Math.min(MONTH_CAP, Math.floor((total * w) / sum)));
+    let rest = total - counts.reduce((a, b) => a + b, 0);
+    for (let i = 0; rest > 0; i = (i + 1) % counts.length) {
+      if (counts[i] < MONTH_CAP) {
+        counts[i]++;
+        rest--;
+      }
+    }
+    return counts;
+  };
+  const shuffle = <T>(arr: T[]): T[] => {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  };
+
+  const monthly: { daysAgo: number; status: IRiskItem['status']; rating: IRiskItem['riskRating'] }[] = [];
+  const currentMonthIndex = today.getFullYear() * 12 + today.getMonth();
+  for (let m = currentMonthIndex - 35; m <= currentMonthIndex; m++) {
+    const year = Math.floor(m / 12);
+    const month = m % 12;
+    const lastDay = m === currentMonthIndex ? today.getDate() : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    // Older months lean Closed and Low; recent months lean In Progress and higher ratings.
+    const ageFrac = Math.min(1, Math.max(0, (todayUtc - Date.UTC(year, month, 15)) / DAY_MS / SPAN_DAYS));
+    const total = 40 + Math.floor(rand() * 71);
+    const statusCounts = distribute(total, [
+      (0.1 + 0.6 * ageFrac) * (0.5 + rand()),
+      (0.6 - 0.3 * ageFrac) * (0.5 + rand()),
+      0.2 * (0.5 + rand()),
+      (0.1 + 0.1 * ageFrac) * (0.5 + rand()),
+    ]);
+    const ratingCounts = distribute(total, [
+      (0.1 - 0.06 * ageFrac) * (0.5 + rand()),
+      0.35 * (0.5 + rand()),
+      (0.3 + 0.1 * ageFrac) * (0.5 + rand()),
+      (0.25 - 0.1 * ageFrac) * (0.5 + rand()),
+    ]);
+    const statuses = shuffle(statusKeys.flatMap((s, k) => Array<IRiskItem['status']>(statusCounts[k]).fill(s)));
+    const ratings = shuffle(ratingKeys.flatMap((r, k) => Array<IRiskItem['riskRating']>(ratingCounts[k]).fill(r)));
+    statuses.forEach((status, k) => {
+      const day = 1 + Math.floor(rand() * lastDay);
+      const daysAgo = Math.round((todayUtc - Date.UTC(year, month, day)) / DAY_MS);
+      monthly.push({ daysAgo, status, rating: ratings[k] });
+    });
+  }
+  monthly.sort((a, b) => b.daysAgo - a.daysAgo);
+
+  return monthly.map(({ daysAgo, status, rating }, i) => {
+    const createdMs = todayUtc - daysAgo * DAY_MS;
+    const createdAt = toDateStr(createdMs);
+    const [likelihood, impact] = scales[rating];
+    const threat = pick(threats);
+    const year = createdAt.slice(0, 4);
+    const closedMs = Math.min(createdMs + 60 * DAY_MS, todayUtc);
+    const owner = pick(owners);
+
+    return {
+      id: `risk-mock-${i + 1}`,
+      riskId: `${year}-R${100 + i}`,
+      source: pick(sources),
+      associatedThreats: [threat],
+      controlGap: 'Control review pending for this area.',
+      riskDescription: `Potential impact from ${threat.toLowerCase()} on departmental services.`,
+      riskCategorization: pick(categories),
+      likelihood,
+      impact,
+      riskRating: rating,
+      actionRequired: status === 'Transferred' ? 'Transfer' : status === 'Accepted' ? 'Accept' : 'Mitigate',
+      riskTreatmentPlan: 'Implement compensating controls and review progress quarterly.',
+      targetDate: toDateStr(createdMs + 180 * DAY_MS),
+      completionDate: status === 'Closed' ? toDateStr(closedMs) : '',
+      riskOwner: owner,
+      secondaryRiskOwner: pick(owners),
+      actionOwners: [pick(owners)],
+      riskOwnerDepartment: pick(departments),
+      residualRiskRating: pick(['High', 'Medium', 'Low'] as const),
+      status,
+      transferDetails: status === 'Transferred' ? 'Transferred to managed service provider under SLA.' : '',
+      comments: [],
+      targetDateHistory: [],
+      createdAt,
+      updatedAt: createdAt,
+    };
+  });
+};
+
+export const INITIAL_RISKS: IRiskItem[] = [...SAMPLE_RISKS, ...buildGeneratedRisks()];

@@ -9,8 +9,10 @@ import {
   TableHead,
   TableRow,
   Paper,
-  LinearProgress,
   IconButton,
+  TextField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from '@mui/material';
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
@@ -20,6 +22,9 @@ import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
+import WhatshotOutlinedIcon from '@mui/icons-material/WhatshotOutlined';
+import AutorenewIcon from '@mui/icons-material/Autorenew';
+import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import { IRiskItem, IUser, UserRole, RiskRatingType, RiskStatusType } from '../../models';
 import { DashboardService, ExportService } from '../../services';
 import { Button, Card, Chip, Tooltip, richTextToPlainText } from '../../control';
@@ -31,6 +36,189 @@ export interface IDashboardViewProps {
   onOpenRisk: (risk: IRiskItem) => void;
   onNavigateToRegister: () => void;
 }
+
+interface ITrendRow {
+  key: string;
+  label: string;
+  color: string;
+  count: number;
+  counts: number[];
+  selected: boolean;
+  onClick: () => void;
+}
+
+type TrendPeriod = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+const TREND_PERIODS: { value: TrendPeriod; label: string; count: number }[] = [
+  { value: 'day', label: 'Day', count: 14 },
+  { value: 'week', label: 'Week', count: 8 },
+  { value: 'month', label: 'Month', count: 12 },
+  { value: 'quarter', label: 'Quarter', count: 8 },
+  { value: 'year', label: 'Year', count: 5 },
+];
+
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// All period helpers work in UTC so that bucket keys match the date-only createdAt values.
+const startOfPeriod = (d: Date, period: TrendPeriod): Date => {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const day = d.getUTCDate();
+  switch (period) {
+    case 'day':
+      return new Date(Date.UTC(y, m, day));
+    case 'week':
+      return new Date(Date.UTC(y, m, day - ((d.getUTCDay() + 6) % 7)));
+    case 'month':
+      return new Date(Date.UTC(y, m, 1));
+    case 'quarter':
+      return new Date(Date.UTC(y, Math.floor(m / 3) * 3, 1));
+    case 'year':
+      return new Date(Date.UTC(y, 0, 1));
+  }
+};
+
+const shiftPeriod = (d: Date, period: TrendPeriod, n: number): Date => {
+  const y = d.getUTCFullYear();
+  const m = d.getUTCMonth();
+  const day = d.getUTCDate();
+  switch (period) {
+    case 'day':
+      return new Date(Date.UTC(y, m, day + n));
+    case 'week':
+      return new Date(Date.UTC(y, m, day + 7 * n));
+    case 'month':
+      return new Date(Date.UTC(y, m + n, 1));
+    case 'quarter':
+      return new Date(Date.UTC(y, m + 3 * n, 1));
+    case 'year':
+      return new Date(Date.UTC(y + n, 0, 1));
+  }
+};
+
+const periodLabel = (d: Date, period: TrendPeriod): string => {
+  const mon = MONTH_NAMES[d.getUTCMonth()];
+  switch (period) {
+    case 'day':
+      return String(d.getUTCDate());
+    case 'week':
+      return `${d.getUTCDate()} ${mon}`;
+    case 'month':
+      return mon;
+    case 'quarter':
+      return `Q${Math.floor(d.getUTCMonth() / 3) + 1} '${String(d.getUTCFullYear()).slice(2)}`;
+    case 'year':
+      return String(d.getUTCFullYear());
+  }
+};
+
+const ROW_PLOT_HEIGHT = 40;
+const ROW_LABEL_GAP = 16;
+
+const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, labels }) => {
+  const anySelected = rows.some((r) => r.selected);
+  const max = Math.max(1, ...rows.flatMap((r) => r.counts));
+  const n = labels.length;
+
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+      {rows.map((row) => {
+        const points = row.counts.map((v, i) => ({
+          x: ((i + 0.5) / n) * 100,
+          y: 100 - (v / max) * 100,
+          v,
+          label: labels[i],
+        }));
+        const line = points.map((p) => `${p.x},${p.y}`).join(' ');
+
+        return (
+          <Box
+            key={row.key}
+            onClick={row.onClick}
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '96px 1fr',
+              alignItems: 'center',
+              gap: 1,
+              cursor: 'pointer',
+              opacity: anySelected && !row.selected ? 0.4 : 1,
+              transition: 'opacity 0.2s ease',
+              '&:hover': { opacity: 1 },
+            }}
+          >
+            <Box sx={{ minWidth: 0 }}>
+              <Typography noWrap sx={{ fontSize: '0.7rem', fontWeight: row.selected ? 800 : 700, color: '#1E293B' }}>
+                {row.label}
+              </Typography>
+              <Typography sx={{ fontSize: '0.6rem', color: '#64748B' }}>{row.count} risks</Typography>
+            </Box>
+            <Box sx={{ position: 'relative', height: ROW_LABEL_GAP + ROW_PLOT_HEIGHT }}>
+              <Box sx={{ position: 'absolute', left: 0, right: 0, top: ROW_LABEL_GAP, bottom: 0 }}>
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>
+                  <polygon points={`0,100 ${line} 100,100`} fill={row.color} fillOpacity={0.18} />
+                  <polyline
+                    points={line}
+                    fill="none"
+                    stroke={row.color}
+                    strokeOpacity={0.65}
+                    strokeWidth={1.5}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                {points.map((p) => (
+                  <React.Fragment key={p.x}>
+                    <Box
+                      title={`${p.label}: ${p.v}`}
+                      sx={{
+                        position: 'absolute',
+                        left: `${p.x}%`,
+                        top: `${p.y}%`,
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        backgroundColor: row.color,
+                        opacity: 0.75,
+                        border: '1.5px solid #FFFFFF',
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                    />
+                    <Typography
+                      sx={{
+                        position: 'absolute',
+                        left: `${p.x}%`,
+                        top: `${p.y}%`,
+                        transform: 'translate(-50%, -140%)',
+                        fontSize: '0.55rem',
+                        fontWeight: 700,
+                        color: row.color,
+                        lineHeight: 1,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {p.v}
+                    </Typography>
+                  </React.Fragment>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        );
+      })}
+      <Box sx={{ display: 'grid', gridTemplateColumns: '96px 1fr', gap: 1 }}>
+        <Box />
+        <Box sx={{ display: 'flex' }}>
+          {labels.map((label, i) => (
+            <Typography key={`${label}-${i}`} sx={{ flex: 1, textAlign: 'center', fontSize: '0.55rem', color: '#64748B', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+              {label}
+            </Typography>
+          ))}
+        </Box>
+      </Box>
+    </Box>
+  );
+
+};
 
 export const DashboardView: React.FC<IDashboardViewProps> = ({
   risks,
@@ -47,6 +235,9 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<RiskStatusType | null>(null);
   const [selectedDept, setSelectedDept] = useState<string | null>(null);
   const [targetDateFilter, setTargetDateFilter] = useState<'overdue' | 'dueSoon' | null>(null);
+  const [trendPeriod, setTrendPeriod] = useState<TrendPeriod>('month');
+  const [rangeStart, setRangeStart] = useState(() => `${new Date().getFullYear()}-01-01`);
+  const [rangeEnd, setRangeEnd] = useState(() => new Date().toISOString().slice(0, 10));
 
   // Compute filtered risks for drill-down table
   const filteredRisks = useMemo(() => {
@@ -89,6 +280,134 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
     setSelectedDept(null);
     setTargetDateFilter(null);
   };
+
+  const pctOf = (n: number) => (stats.total > 0 ? Math.round((n / stats.total) * 100) : 0);
+
+  // Every period from the date range start to end, keeping only the most recent ones that fit the period's view.
+  const trendBuckets = useMemo(() => {
+    const cap = TREND_PERIODS.find((p) => p.value === trendPeriod)?.count ?? 12;
+    const start = startOfPeriod(new Date(`${rangeStart}T00:00:00Z`), trendPeriod);
+    const end = startOfPeriod(new Date(`${rangeEnd}T00:00:00Z`), trendPeriod);
+    const buckets: Date[] = [];
+    for (let b = start; !isNaN(end.getTime()) && b.getTime() <= end.getTime(); b = shiftPeriod(b, trendPeriod, 1)) {
+      buckets.push(b);
+    }
+    return buckets.slice(-cap);
+  }, [rangeStart, rangeEnd, trendPeriod]);
+
+  const trendLabels = useMemo(() => trendBuckets.map((b) => periodLabel(b, trendPeriod)), [trendBuckets, trendPeriod]);
+
+  const bucketCounts = (list: IRiskItem[]) => {
+    const counts = new Map<string, number>();
+    list.forEach((r) => {
+      const d = new Date(`${(r.createdAt ?? '').slice(0, 10)}T00:00:00Z`);
+      if (isNaN(d.getTime())) return;
+      const key = startOfPeriod(d, trendPeriod).toISOString().slice(0, 10);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    });
+    return trendBuckets.map((b) => counts.get(b.toISOString().slice(0, 10)) ?? 0);
+  };
+
+  const kpiTiles = [
+    {
+      key: 'critical',
+      label: 'Critical',
+      hint: 'P0 priority',
+      value: stats.critical,
+      color: '#111827',
+      icon: <WhatshotOutlinedIcon />,
+      active: selectedRating === 'Critical',
+      onClick: () => {
+        setSelectedRating(selectedRating === 'Critical' ? null : 'Critical');
+        setSelectedStatus(null);
+        setTargetDateFilter(null);
+      },
+    },
+    {
+      key: 'high',
+      label: 'High Rating',
+      hint: 'Escalate',
+      value: stats.high,
+      color: '#D32F2F',
+      icon: <WarningAmberOutlinedIcon />,
+      active: selectedRating === 'High',
+      onClick: () => {
+        setSelectedRating(selectedRating === 'High' ? null : 'High');
+        setSelectedStatus(null);
+        setTargetDateFilter(null);
+      },
+    },
+    {
+      key: 'medium',
+      label: 'Medium',
+      hint: 'Monitor closely',
+      value: stats.medium,
+      color: '#B45309',
+      icon: <RemoveCircleOutlineIcon />,
+      active: selectedRating === 'Medium',
+      onClick: () => {
+        setSelectedRating(selectedRating === 'Medium' ? null : 'Medium');
+        setSelectedStatus(null);
+        setTargetDateFilter(null);
+      },
+    },
+    {
+      key: 'low',
+      label: 'Low Rating',
+      hint: 'Under control',
+      value: stats.low,
+      color: '#15803D',
+      icon: <CheckCircleOutlinedIcon />,
+      active: selectedRating === 'Low',
+      onClick: () => {
+        setSelectedRating(selectedRating === 'Low' ? null : 'Low');
+        setSelectedStatus(null);
+        setTargetDateFilter(null);
+      },
+    },
+    {
+      key: 'inProgress',
+      label: 'In Progress',
+      hint: 'Mitigation active',
+      value: stats.inProgress,
+      color: '#0369A1',
+      icon: <AutorenewIcon />,
+      active: selectedStatus === 'In Progress',
+      onClick: () => {
+        setSelectedStatus(selectedStatus === 'In Progress' ? null : 'In Progress');
+        setSelectedRating(null);
+        setTargetDateFilter(null);
+      },
+    },
+    {
+      key: 'overdue',
+      label: 'Overdue',
+      hint: 'Target date passed',
+      value: stats.overdue,
+      color: '#8A1538',
+      icon: <EventBusyOutlinedIcon />,
+      active: targetDateFilter === 'overdue',
+      onClick: () => {
+        setTargetDateFilter(targetDateFilter === 'overdue' ? null : 'overdue');
+        setSelectedRating(null);
+        setSelectedStatus(null);
+      },
+    },
+    {
+      key: 'dueSoon',
+      label: 'Due in 30 Days',
+      hint: 'Approaching target date',
+      value: stats.dueSoon,
+      color: '#D97706',
+      icon: <AccessTimeOutlinedIcon />,
+      active: targetDateFilter === 'dueSoon',
+      onClick: () => {
+        setTargetDateFilter(targetDateFilter === 'dueSoon' ? null : 'dueSoon');
+        setSelectedRating(null);
+        setSelectedStatus(null);
+      },
+    },
+  ];
 
   const handleExport = () => {
     ExportService.exportRisksToCSV(filteredRisks, `QFIT_Risks_${currentRole}.csv`);
@@ -134,325 +453,192 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
         </Box>
       </Box>
 
-      {/* KPI Metric Cards Row - Super Compact */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 1 }}>
-        {/* Total Risks */}
+      {/* KPI Overview - bento layout: hero summary + metric tiles */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(150px, 0.7fr) 3fr' }, gap: 1.25 }}>
         <Box
           onClick={clearFilters}
           sx={{
-            p: '8px 12px',
-            backgroundColor: !hasActiveFilter ? '#E8F5E9' : '#FFFFFF',
-            border: !hasActiveFilter ? '1.5px solid #034638' : '1px solid #E2E8F0',
-            borderRadius: 2,
+            position: 'relative',
+            overflow: 'hidden',
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            borderRadius: 3,
+            color: '#FFFFFF',
+            background: 'linear-gradient(135deg, #034638 0%, #0B7A63 60%, #14B8A6 100%)',
+            boxShadow: !hasActiveFilter ? '0 10px 24px rgba(3,70,56,0.28)' : '0 2px 6px rgba(3,70,56,0.15)',
             cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
+            transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+            '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 12px 28px rgba(3,70,56,0.3)' },
+            '&::after': {
+              content: '""',
+              position: 'absolute',
+              right: -36,
+              top: -36,
+              width: 130,
+              height: 130,
+              borderRadius: '50%',
+              background: 'radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%)',
+            },
           }}
         >
-          <Typography variant="caption" sx={{ color: '#034638', fontWeight: 600, fontSize: '0.7rem' }}>
+          <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', opacity: 0.85 }}>
             Total In View
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 0.25 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#034638', fontSize: '1.35rem' }}>
-              {stats.total}
-            </Typography>
-            <TrendingUpIcon sx={{ fontSize: 18, color: '#034638' }} />
+          <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, mt: 0.5 }}>
+            <Typography sx={{ fontSize: '1.6rem', fontWeight: 800, lineHeight: 1 }}>{stats.total}</Typography>
+            <TrendingUpIcon sx={{ fontSize: 18, mb: 0.25, opacity: 0.9 }} />
           </Box>
-        </Box>
-
-        {/* Critical Rating Card */}
-        <Box
-          onClick={() => {
-            setSelectedRating(selectedRating === 'Critical' ? null : 'Critical');
-            setSelectedStatus(null);
-            setTargetDateFilter(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: selectedRating === 'Critical' ? '#111827' : '#FFFFFF',
-            color: selectedRating === 'Critical' ? '#FFFFFF' : '#111827',
-            border: selectedRating === 'Critical' ? '1.5px solid #000000' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.08)' },
-          }}
-        >
-          <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.7rem' }}>
-            Critical
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 0.25 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, fontSize: '1.35rem' }}>
-              {stats.critical}
-            </Typography>
-            <Chip
-              label="P0"
-              size="small"
-              customBg={selectedRating === 'Critical' ? 'rgba(255,255,255,0.2)' : '#111827'}
-              customColor="#FFFFFF"
-              sx={{ height: 16, fontSize: '0.6rem' }}
-            />
-          </Box>
-        </Box>
-
-        {/* High Rating Card */}
-        <Box
-          onClick={() => {
-            setSelectedRating(selectedRating === 'High' ? null : 'High');
-            setSelectedStatus(null);
-            setTargetDateFilter(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: selectedRating === 'High' ? '#FEE2E2' : '#FFFFFF',
-            border: selectedRating === 'High' ? '1.5px solid #D32F2F' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Typography variant="caption" sx={{ color: '#D32F2F', fontWeight: 700, fontSize: '0.7rem' }}>
-            High Rating
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 0.25 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#D32F2F', fontSize: '1.35rem' }}>
-              {stats.high}
-            </Typography>
-            <WarningAmberOutlinedIcon sx={{ fontSize: 18, color: '#D32F2F' }} />
-          </Box>
-        </Box>
-
-        {/* Medium Rating Card */}
-        <Box
-          onClick={() => {
-            setSelectedRating(selectedRating === 'Medium' ? null : 'Medium');
-            setSelectedStatus(null);
-            setTargetDateFilter(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: selectedRating === 'Medium' ? '#FEF3C7' : '#FFFFFF',
-            border: selectedRating === 'Medium' ? '1.5px solid #ED6C02' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Typography variant="caption" sx={{ color: '#B45309', fontWeight: 700, fontSize: '0.7rem' }}>
-            Medium
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 0.25 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#B45309', fontSize: '1.35rem' }}>
-              {stats.medium}
-            </Typography>
-            <Chip label="Med" size="small" rating="Medium" sx={{ height: 16, fontSize: '0.6rem' }} />
-          </Box>
-        </Box>
-
-        {/* Low Rating Card */}
-        <Box
-          onClick={() => {
-            setSelectedRating(selectedRating === 'Low' ? null : 'Low');
-            setSelectedStatus(null);
-            setTargetDateFilter(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: selectedRating === 'Low' ? '#DCFCE7' : '#FFFFFF',
-            border: selectedRating === 'Low' ? '1.5px solid #2E7D32' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Typography variant="caption" sx={{ color: '#15803D', fontWeight: 700, fontSize: '0.7rem' }}>
-            Low Rating
-          </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', mt: 0.25 }}>
-            <Typography variant="h4" sx={{ fontWeight: 800, color: '#15803D', fontSize: '1.35rem' }}>
-              {stats.low}
-            </Typography>
-            <CheckCircleOutlinedIcon sx={{ fontSize: 18, color: '#15803D' }} />
-          </Box>
-        </Box>
-
-        {/* In Progress Status */}
-        <Box
-          onClick={() => {
-            setSelectedStatus(selectedStatus === 'In Progress' ? null : 'In Progress');
-            setSelectedRating(null);
-            setTargetDateFilter(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: selectedStatus === 'In Progress' ? '#E0F2FE' : '#FFFFFF',
-            border: selectedStatus === 'In Progress' ? '1.5px solid #0288D1' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Typography variant="caption" sx={{ color: '#0369A1', fontWeight: 700, fontSize: '0.7rem' }}>
-            In Progress
-          </Typography>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#0369A1', fontSize: '1.35rem', mt: 0.25 }}>
-            {stats.inProgress}
+          <Typography sx={{ fontSize: '0.65rem', opacity: 0.8, mt: 0.75 }}>
+            {hasActiveFilter ? 'Filtered view · click to reset' : 'All risks · click to filter'}
           </Typography>
         </Box>
 
-        {/* Overdue / Target Date Warning Card */}
-        <Box
-          onClick={() => {
-            setTargetDateFilter(targetDateFilter === 'overdue' ? null : 'overdue');
-            setSelectedRating(null);
-            setSelectedStatus(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: targetDateFilter === 'overdue' ? '#FEE2E2' : '#FFFFFF',
-            border: targetDateFilter === 'overdue' ? '1.5px solid #8A1538' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: '#8A1538', fontWeight: 700, fontSize: '0.7rem' }}>
-              Overdue Dates
-            </Typography>
-            <EventBusyOutlinedIcon sx={{ fontSize: 16, color: '#8A1538' }} />
-          </Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#8A1538', fontSize: '1.35rem', mt: 0.25 }}>
-            {stats.overdue}
-          </Typography>
-        </Box>
-
-        {/* Near Due Date Card (target date within the next 30 days) */}
-        <Box
-          onClick={() => {
-            setTargetDateFilter(targetDateFilter === 'dueSoon' ? null : 'dueSoon');
-            setSelectedRating(null);
-            setSelectedStatus(null);
-          }}
-          sx={{
-            p: '8px 12px',
-            backgroundColor: targetDateFilter === 'dueSoon' ? '#FEF3C7' : '#FFFFFF',
-            border: targetDateFilter === 'dueSoon' ? '1.5px solid #B45309' : '1px solid #E2E8F0',
-            borderRadius: 2,
-            cursor: 'pointer',
-            transition: 'all 0.15s ease',
-            '&:hover': { transform: 'translateY(-1px)', boxShadow: '0 2px 4px rgba(0,0,0,0.06)' },
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Typography variant="caption" sx={{ color: '#B45309', fontWeight: 700, fontSize: '0.7rem' }}>
-              Near Due Dates
-            </Typography>
-            <AccessTimeOutlinedIcon sx={{ fontSize: 16, color: '#B45309' }} />
-          </Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#B45309', fontSize: '1.35rem', mt: 0.25 }}>
-            {stats.dueSoon}
-          </Typography>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1 }}>
+          {kpiTiles.map((t) => (
+            <Box
+              key={t.key}
+              onClick={t.onClick}
+              sx={{
+                position: 'relative',
+                overflow: 'hidden',
+                p: '11px 10px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 1,
+                borderRadius: 3,
+                background: t.active ? `linear-gradient(160deg, ${t.color}1A 0%, #FFFFFF 75%)` : '#FFFFFF',
+                border: `1px solid ${t.active ? t.color : '#E2E8F0'}`,
+                boxShadow: t.active ? `0 8px 20px ${t.color}26` : '0 1px 2px rgba(15,23,42,0.04)',
+                cursor: 'pointer',
+                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+                '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 10px 20px ${t.color}1F` },
+                '&::before': {
+                  content: '""',
+                  position: 'absolute',
+                  left: 0,
+                  top: 12,
+                  bottom: 12,
+                  width: 3,
+                  borderRadius: 2,
+                  backgroundColor: t.color,
+                },
+              }}
+            >
+              <Box
+                sx={{
+                  width: 26,
+                  height: 26,
+                  flexShrink: 0,
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: `${t.color}14`,
+                  color: t.color,
+                  '& svg': { fontSize: 14 },
+                }}
+              >
+                {t.icon}
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, color: '#1E293B', lineHeight: 1.2 }}>{t.label}</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+                  <Typography sx={{ fontSize: '1.15rem', fontWeight: 800, color: t.color, lineHeight: 1.2 }}>{t.value}</Typography>
+                  <Typography noWrap sx={{ fontSize: '0.6rem', color: '#64748B' }}>{t.hint}</Typography>
+                </Box>
+              </Box>
+              <Typography
+                sx={{ fontSize: '0.6rem', fontWeight: 700, color: t.color, backgroundColor: `${t.color}14`, px: 0.6, py: 0.2, borderRadius: 1, alignSelf: 'flex-start' }}
+              >
+                {pctOf(t.value)}%
+              </Typography>
+            </Box>
+          ))}
         </Box>
       </Box>
 
       {/* Interactive Charts & Breakdown Grid */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1fr 1fr 1.2fr' }, gap: 1.25 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TextField
+            type="date"
+            size="small"
+            label="From"
+            value={rangeStart}
+            onChange={(e) => e.target.value && setRangeStart(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: rangeEnd } }}
+            sx={{ '& .MuiInputBase-input': { fontSize: '0.75rem', py: 0.75 } }}
+          />
+          <TextField
+            type="date"
+            size="small"
+            label="To"
+            value={rangeEnd}
+            onChange={(e) => e.target.value && setRangeEnd(e.target.value)}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: rangeStart } }}
+            sx={{ '& .MuiInputBase-input': { fontSize: '0.75rem', py: 0.75 } }}
+          />
+        </Box>
+        <ToggleButtonGroup
+          exclusive
+          size="small"
+          value={trendPeriod}
+          onChange={(_, value: TrendPeriod | null) => {
+            if (value) setTrendPeriod(value);
+          }}
+          sx={{
+            '& .MuiToggleButton-root': {
+              textTransform: 'none',
+              fontSize: '0.7rem',
+              fontWeight: 600,
+              px: 1.25,
+              py: 0.25,
+              color: '#475569',
+              borderColor: '#E2E8F0',
+              '&.Mui-selected': { backgroundColor: '#E0F2FE', color: '#0369A1' },
+            },
+          }}
+        >
+          {TREND_PERIODS.map((p) => (
+            <ToggleButton key={p.value} value={p.value}>
+              {p.label}
+            </ToggleButton>
+          ))}
+        </ToggleButtonGroup>
+      </Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '1.5fr 1.5fr 1fr' }, gap: 1.25 }}>
         {/* Risk Rating Distribution Card */}
-        <Card title="Risk Rating" subtitle="Click any rating bar to filter table below">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {stats.byRating.map((item) => {
-              const pct = stats.total > 0 ? Math.round((item.count / stats.total) * 100) : 0;
-              const isSelected = selectedRating === item.rating;
-
-              return (
-                <Box
-                  key={item.rating}
-                  onClick={() => setSelectedRating(isSelected ? null : item.rating)}
-                  sx={{
-                    p: 0.5,
-                    borderRadius: 1,
-                    backgroundColor: isSelected ? 'rgba(3, 70, 56, 0.08)' : 'transparent',
-                    cursor: 'pointer',
-                    '&:hover': { backgroundColor: '#F8FAF9' },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.25 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: item.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: isSelected ? 700 : 600, fontSize: '0.75rem' }}>
-                        {item.rating}
-                      </Typography>
-                    </Box>
-                    <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                      {item.count} ({pct}%)
-                    </Typography>
-                  </Box>
-                  <LinearProgress
-                    variant="determinate"
-                    value={pct}
-                    sx={{
-                      height: 5,
-                      borderRadius: 2,
-                      backgroundColor: '#E2E8F0',
-                      '& .MuiLinearProgress-bar': { backgroundColor: item.color },
-                    }}
-                  />
-                </Box>
-              );
-            })}
-          </Box>
+        <Card title="Risk Rating" subtitle="Click a row to filter table below">
+          <TrendRows
+            labels={trendLabels}
+            rows={stats.byRating.map((item) => ({
+              key: item.rating,
+              label: item.rating,
+              color: item.color,
+              count: item.count,
+              counts: bucketCounts(risks.filter((r) => r.riskRating === item.rating)),
+              selected: selectedRating === item.rating,
+              onClick: () => setSelectedRating(selectedRating === item.rating ? null : item.rating),
+            }))}
+          />
         </Card>
 
         {/* Risk Status Distribution */}
-        <Card title="Risk Status" subtitle="Click any status to filter records">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            {stats.byStatus.map((item) => {
-              const pct = stats.total > 0 ? Math.round((item.count / stats.total) * 100) : 0;
-              const isSelected = selectedStatus === item.status;
-
-              return (
-                <Box
-                  key={item.status}
-                  onClick={() => setSelectedStatus(isSelected ? null : item.status)}
-                  sx={{
-                    p: 0.5,
-                    borderRadius: 1,
-                    backgroundColor: isSelected ? 'rgba(3, 70, 56, 0.08)' : 'transparent',
-                    cursor: 'pointer',
-                    '&:hover': { backgroundColor: '#F8FAF9' },
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.25 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: item.color }} />
-                      <Typography variant="body2" sx={{ fontWeight: isSelected ? 700 : 600, fontSize: '0.75rem' }}>
-                        {item.status}
-                      </Typography>
-                    </Box>
-                    <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.75rem' }}>
-                      {item.count} ({pct}%)
-                    </Typography>
-                  </Box>
-                  <LinearProgress
-                    variant="determinate"
-                    value={pct}
-                    sx={{
-                      height: 5,
-                      borderRadius: 2,
-                      backgroundColor: '#E2E8F0',
-                      '& .MuiLinearProgress-bar': { backgroundColor: item.color },
-                    }}
-                  />
-                </Box>
-              );
-            })}
-          </Box>
+        <Card title="Risk Status" subtitle="Click a row to filter records">
+          <TrendRows
+            labels={trendLabels}
+            rows={stats.byStatus.map((item) => ({
+              key: item.status,
+              label: item.status,
+              color: item.color,
+              count: item.count,
+              counts: bucketCounts(risks.filter((r) => r.status === item.status)),
+              selected: selectedStatus === item.status,
+              onClick: () => setSelectedStatus(selectedStatus === item.status ? null : item.status),
+            }))}
+          />
         </Card>
 
         {/* Department Breakdown */}

@@ -7,6 +7,7 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface IMenuItemOption {
   key: string;
@@ -46,7 +47,7 @@ export const Menu: React.FC<IMenuProps> = ({
           sx: {
             minWidth: 160,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            border: '1px solid #E2E8F0',
+            border: themeColor('1px solid #E2E8F0', 'border'),
             py: 0.5,
           },
         },
@@ -67,10 +68,10 @@ export const Menu: React.FC<IMenuProps> = ({
                 py: 0.5,
                 px: 1.5,
                 fontSize: '0.8rem',
-                color: opt.color || 'inherit',
+                color: themeColor(opt.color || 'inherit'),
               }}
             >
-              {opt.icon && <ListItemIcon sx={{ minWidth: 28, color: opt.color || 'inherit' }}>{opt.icon}</ListItemIcon>}
+              {opt.icon && <ListItemIcon sx={{ minWidth: 28, color: themeColor(opt.color || 'inherit') }}>{opt.icon}</ListItemIcon>}
               <ListItemText primary={<span style={{ fontSize: '0.8rem' }}>{opt.label}</span>} />
             </MuiMenuItem>
           ))

@@ -9,6 +9,7 @@ import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlined';
 import { IEvidenceAttachment, IUser } from '../../models';
 import { RiskService } from '../../services';
 import { Button, Dialog, TextField, readLimitedFile, toSafeUrl } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export interface IEvidenceSectionProps {
   riskId: string | null; // null for a new risk: attachments stay in the form and are saved with the record
@@ -81,13 +82,13 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
   const fileInput = <input ref={fileInputRef} type="file" hidden onChange={handleFileSelected} />;
 
   const fullLayout = (
-    <Paper elevation={0} sx={{ p: 1.25, border: '1px solid #CBD5E1', borderRadius: 2, backgroundColor: '#F8FAF9' }}>
+    <Paper elevation={0} sx={{ p: 1.25, border: themeColor('1px solid #CBD5E1', 'border'), borderRadius: 2, backgroundColor: themeColor('#F8FAF9', 'surface') }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#034638', fontSize: '0.8rem' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.8rem' }}>
               Evidence ({attachments.length})
             </Typography>
-            <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.68rem' }}>
+            <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.68rem' }}>
               Attach links to documents or upload files (max 1 MB each).
             </Typography>
           </Box>
@@ -115,7 +116,7 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
         </Box>
 
         {attachments.length === 0 && (
-          <Typography variant="body2" sx={{ color: '#9CA3AF', fontStyle: 'italic', fontSize: '0.75rem' }}>
+          <Typography variant="body2" sx={{ color: themeColor('#9CA3AF'), fontStyle: 'italic', fontSize: '0.75rem' }}>
             No evidence attached yet.
           </Typography>
         )}
@@ -131,15 +132,15 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
                   gap: 0.75,
                   px: 1,
                   py: 0.5,
-                  border: '1px solid #E2E8F0',
+                  border: themeColor('1px solid #E2E8F0', 'border'),
                   borderRadius: 1.5,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: themeColor('#FFFFFF', 'surface'),
                 }}
               >
                 {a.type === 'file' ? (
-                  <InsertDriveFileOutlinedIcon sx={{ fontSize: 16, color: '#034638' }} />
+                  <InsertDriveFileOutlinedIcon sx={{ fontSize: 16, color: themeColor('#034638') }} />
                 ) : (
-                  <LinkIcon sx={{ fontSize: 16, color: '#034638' }} />
+                  <LinkIcon sx={{ fontSize: 16, color: themeColor('#034638') }} />
                 )}
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography
@@ -151,7 +152,7 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
                     variant="caption"
                     sx={{
                       display: 'block',
-                      color: '#034638',
+                      color: themeColor('#034638'),
                       fontWeight: 600,
                       fontSize: '0.75rem',
                       textDecoration: 'none',
@@ -164,15 +165,15 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
                     {a.name}
                   </Typography>
                   {(a.addedBy || a.addedAt) && (
-                    <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.64rem' }}>
+                    <Typography variant="caption" sx={{ color: themeColor('#94A3B8'), fontSize: '0.64rem' }}>
                       {[a.addedBy, a.addedAt].filter(Boolean).join(' • ')}
                     </Typography>
                   )}
                 </Box>
-                {a.type === 'link' && <OpenInNewIcon sx={{ fontSize: 12, color: '#034638' }} />}
+                {a.type === 'link' && <OpenInNewIcon sx={{ fontSize: 12, color: themeColor('#034638') }} />}
                 <Tooltip title="Remove">
                   <IconButton size="small" onClick={() => handleRemove(a)} aria-label={`Remove ${a.name}`}>
-                    <DeleteOutlineIcon sx={{ fontSize: 16, color: '#8A1538' }} />
+                    <DeleteOutlineIcon sx={{ fontSize: 16, color: themeColor('#8A1538') }} />
                   </IconButton>
                 </Tooltip>
               </Box>
@@ -198,7 +199,7 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
               variant="contained"
               onClick={handleAddLink}
               disabled={!linkUrl.trim()}
-              sx={{ backgroundColor: '#034638' }}
+              sx={{ backgroundColor: themeColor('#034638', 'surface') }}
             >
               Add link
             </Button>
@@ -243,7 +244,7 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
   return (
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
-        <Typography variant="caption" sx={{ fontWeight: 700, color: '#034638', fontSize: '0.75rem', mr: 0.5 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.75rem', mr: 0.5 }}>
           Evidence ({attachments.length})
         </Typography>
         <Button
@@ -278,7 +279,7 @@ export const EvidenceSection: React.FC<IEvidenceSectionProps> = ({
             clickable
             onDelete={() => handleRemove(a)}
             title={[a.addedBy, a.addedAt].filter(Boolean).join(' • ')}
-            sx={{ maxWidth: 220, fontSize: '0.7rem', height: 24, backgroundColor: '#FFFFFF' }}
+            sx={{ maxWidth: 220, fontSize: '0.7rem', height: 24, backgroundColor: themeColor('#FFFFFF', 'surface') }}
           />
         ))}
       </Box>

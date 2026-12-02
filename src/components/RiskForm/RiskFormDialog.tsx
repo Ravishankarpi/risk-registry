@@ -10,6 +10,8 @@ import {
   TableCell,
   TableBody,
   Alert,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import SendIcon from '@mui/icons-material/Send';
@@ -36,11 +38,15 @@ import {
   isRichTextEmpty,
 } from '../../control';
 import { EvidenceSection } from './EvidenceSection';
+import { themeColor } from '../../theme/theme';
+
+type RiskFormTab = 'core' | 'ownership' | 'comments' | 'target_date_history';
 
 export interface IRiskFormDialogProps {
   open: boolean;
   onClose: () => void;
   riskItem: IRiskItem | null; // null means create new
+  initialTab?: 'core' | 'comments';
   currentUser: IUser;
   currentRole: UserRole;
   masterData: IMasterData;
@@ -51,6 +57,7 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
   open,
   onClose,
   riskItem,
+  initialTab = 'core',
   currentUser,
   currentRole,
   masterData,
@@ -59,9 +66,11 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
   const isAdmin = currentRole === 'admin';
   const isRiskOwner = currentRole === 'risk_owner';
   const isNew = !riskItem || !riskItem.id;
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   // Active form tab: 'core' | 'ownership' | 'comments' | 'target_date_history'
-  const [activeTab, setActiveTab] = useState<'core' | 'ownership' | 'comments' | 'target_date_history'>('core');
+  const [activeTab, setActiveTab] = useState<RiskFormTab>(initialTab);
 
   // Form Fields
   const [formData, setFormData] = useState<Partial<IRiskItem>>({});
@@ -124,11 +133,11 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
         });
         setInitialTargetDate(new Date().toISOString().split('T')[0]);
       }
-      setActiveTab('core');
+      setActiveTab(riskItem?.id ? initialTab : 'core');
       setErrors({});
       setNewCommentText('');
     }
-  }, [open, riskItem, masterData, currentUser]);
+  }, [open, riskItem, initialTab, masterData, currentUser]);
 
   // Determine field editability based on role
   // Admin: full edit
@@ -327,9 +336,10 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
         open={open}
         onClose={onClose}
         maxWidth="lg"
+        fullScreen={isMobile}
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: '#FFFFFF', fontSize: '0.95rem' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 800, color: themeColor('#FFFFFF'), fontSize: '0.95rem' }}>
               {isNew ? 'Create New Risk Record' : `Risk: ${formData.riskId || riskItem?.riskId}`}
             </Typography>
             {formData.likelihood && formData.impact && formData.riskRating && <Chip rating={formData.riskRating as RiskRatingType} />}
@@ -345,7 +355,7 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               {!canEditCore && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#64748B' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: themeColor('#64748B') }}>
                   <LockOutlinedIcon sx={{ fontSize: 14 }} />
                   <Typography variant="caption" sx={{ fontSize: '0.72rem' }}>
                     {isRiskOwner
@@ -357,11 +367,11 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
             </Box>
 
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button variant="outlined" onClick={onClose}>
+              <Button variant="outlined" onClick={onClose} onMouseDown={(e) => e.preventDefault()}>
                 Close
               </Button>
               {(canEditCore || canEditOwnership) && (
-                <Button variant="contained" onClick={handleSave} sx={{ backgroundColor: '#034638' }}>
+                <Button variant="contained" onClick={handleSave} onMouseDown={(e) => e.preventDefault()} sx={{ backgroundColor: themeColor('#034638', 'surface') }}>
                   Save Changes
                 </Button>
               )}
@@ -373,7 +383,11 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
         <Box sx={{ mb: 1.5 }}>
           <Tabs
             activeTab={activeTab}
-            onChange={(val) => setActiveTab(val as any)}
+            onChange={(tab) => {
+              if (tab === 'core' || tab === 'ownership' || tab === 'comments' || tab === 'target_date_history') {
+                setActiveTab(tab);
+              }
+            }}
             tabs={[
               { key: 'core', label: '1. Core Risk Assessment' },
               { key: 'ownership', label: '2. Ownership & Target Dates' },
@@ -384,8 +398,8 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                   <Chip
                     label={formData.comments?.length || 0}
                     size="small"
-                    customBg="#E8F5E9"
-                    customColor="#034638"
+                    customBg={themeColor("#E8F5E9", 'surface')}
+                    customColor={themeColor("#034638")}
                     sx={{ height: 16, fontSize: '0.62rem', px: 0.4 }}
                   />
                 ),
@@ -400,8 +414,8 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                       <Chip
                         label="Admin Only"
                         size="small"
-                        customBg="#FCE4EC"
-                        customColor="#8A1538"
+                        customBg={themeColor("#FCE4EC", 'surface')}
+                        customColor={themeColor("#8A1538")}
                         sx={{ height: 16, fontSize: '0.6rem' }}
                       />
                     ),
@@ -650,7 +664,7 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                 error={Boolean(errors.actionOwners)}
                 placeholder="Assign one or more action owners..."
               />
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.68rem', mt: 0.25, display: 'block' }}>
+              <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.68rem', mt: 0.25, display: 'block' }}>
                 * Action Owners will be permitted to access this risk and post execution progress updates and evidence.
               </Typography>
             </Box>
@@ -680,11 +694,11 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                   }}
                 />
                 {!isAdmin ? (
-                  <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.68rem' }}>
+                  <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.68rem' }}>
                     * Only Administrators can modify Target Date.
                   </Typography>
                 ) : (
-                  <Typography variant="caption" sx={{ color: '#034638', fontSize: '0.68rem' }}>
+                  <Typography variant="caption" sx={{ color: themeColor('#034638'), fontSize: '0.68rem' }}>
                     * Changing target date logs an audit entry and triggers a notification.
                   </Typography>
                 )}
@@ -717,10 +731,10 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
         {activeTab === 'comments' && (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#034638', fontSize: '0.85rem' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.85rem' }}>
                 Updates & Comments Audit Trail
               </Typography>
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.7rem' }}>
                 Maintains a transparent timeline of Who, When, and What was updated on this risk.
               </Typography>
             </Box>
@@ -730,12 +744,12 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
               elevation={0}
               sx={{
                 p: 1.25,
-                border: '1px solid #CBD5E1',
+                border: themeColor('1px solid #CBD5E1', 'border'),
                 borderRadius: 2,
-                backgroundColor: '#F8FAF9',
+                backgroundColor: themeColor('#F8FAF9', 'surface'),
               }}
             >
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#034638', fontSize: '0.72rem', display: 'block', mb: 0.5 }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.72rem', display: 'block', mb: 0.5 }}>
                 Add New Progress Update / Evidence:
               </Typography>
 
@@ -766,13 +780,15 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
               </Box>
 
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+                {/* Keep the toolbar from collapsing and moving the button mid-click. */}
                 <Button
                   size="small"
                   variant="contained"
                   onClick={handleAddComment}
+                  onMouseDown={(e) => e.preventDefault()}
                   disabled={!canPostUpdate}
                   startIcon={<SendIcon sx={{ fontSize: 14 }} />}
-                  sx={{ backgroundColor: '#034638', fontSize: '0.72rem' }}
+                  sx={{ backgroundColor: themeColor('#034638', 'surface'), fontSize: '0.72rem' }}
                 >
                   Post Update
                 </Button>
@@ -782,7 +798,7 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
             {/* Comment Timeline Stream */}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 280, overflowY: 'auto', pr: 0.5 }}>
               {(!formData.comments || formData.comments.length === 0) ? (
-                <Typography variant="body2" sx={{ color: '#9CA3AF', fontStyle: 'italic', textAlign: 'center', py: 2 }}>
+                <Typography variant="body2" sx={{ color: themeColor('#9CA3AF'), fontStyle: 'italic', textAlign: 'center', py: 2 }}>
                   No progress updates or comments have been recorded yet.
                 </Typography>
               ) : (
@@ -792,9 +808,9 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                     elevation={0}
                     sx={{
                       p: 1.25,
-                      border: '1px solid #E2E8F0',
+                      border: themeColor('1px solid #E2E8F0', 'border'),
                       borderRadius: 1.5,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: themeColor('#FFFFFF', 'surface'),
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
@@ -804,32 +820,33 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                             width: 22,
                             height: 22,
                             fontSize: '0.65rem',
-                            backgroundColor: comm.authorRole === 'Administrator' ? '#8A1538' : '#034638',
+                            backgroundColor: themeColor(comm.authorRole === 'Administrator' ? '#8A1538' : '#034638', 'surface'),
+                            color: themeColor('#F8FAF9'),
                           }}
                         >
                           {comm.author.slice(0, 2).toUpperCase()}
                         </Avatar>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.785rem', color: '#1E293B' }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.785rem', color: themeColor('#1E293B') }}>
                           {comm.author}
                         </Typography>
                         <Chip
                           label={comm.authorRole}
                           size="small"
-                          customBg="#F1F5F9"
-                          customColor="#475569"
+                          customBg={themeColor("#F1F5F9", 'surface')}
+                          customColor={themeColor("#475569")}
                           sx={{ height: 16, fontSize: '0.62rem' }}
                         />
                         {comm.category && (
                           <Chip
                             label={comm.category}
                             size="small"
-                            customBg="#E0F2FE"
-                            customColor="#0369A1"
+                            customBg={themeColor("#E0F2FE", 'surface')}
+                            customColor={themeColor("#0369A1")}
                             sx={{ height: 16, fontSize: '0.62rem' }}
                           />
                         )}
                       </Box>
-                      <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.68rem' }}>
+                      <Typography variant="caption" sx={{ color: themeColor('#94A3B8'), fontSize: '0.68rem' }}>
                         {comm.createdAt}
                       </Typography>
                     </Box>
@@ -854,10 +871,10 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                                 px: 0.75,
                                 py: 0.25,
                                 maxWidth: '100%',
-                                border: '1px solid #E2E8F0',
+                                border: themeColor('1px solid #E2E8F0', 'border'),
                                 borderRadius: 1,
-                                backgroundColor: '#F8FAF9',
-                                color: '#034638',
+                                backgroundColor: themeColor('#F8FAF9', 'surface'),
+                                color: themeColor('#034638'),
                                 fontSize: '0.7rem',
                                 fontWeight: 600,
                                 textDecoration: 'none',
@@ -885,17 +902,17 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#8A1538', fontSize: '0.85rem' }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: themeColor('#8A1538'), fontSize: '0.85rem' }}>
                   Target Date Revision History (Administrator View Only)
                 </Typography>
-                <Typography variant="caption" sx={{ color: '#53565A', fontSize: '0.7rem' }}>
+                <Typography variant="caption" sx={{ color: themeColor('#53565A'), fontSize: '0.7rem' }}>
                   Complete audit trail of all target date extensions, reasons, actors, and notification triggers.
                 </Typography>
               </Box>
-              <Chip label="Admin Exclusive" size="small" customBg="#FCE4EC" customColor="#8A1538" />
+              <Chip label="Admin Exclusive" size="small" customBg={themeColor("#FCE4EC", 'surface')} customColor={themeColor("#8A1538")} />
             </Box>
 
-            <Paper elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2, overflow: 'hidden' }}>
+            <Paper elevation={0} sx={{ border: themeColor('1px solid #E2E8F0', 'border'), borderRadius: 2, overflow: 'hidden' }}>
               <Table size="small">
                 <TableHead>
                   <TableRow>
@@ -909,26 +926,26 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
                 <TableBody>
                   {(!formData.targetDateHistory || formData.targetDateHistory.length === 0) ? (
                     <TableRow>
-                      <TableCell colSpan={5} align="center" sx={{ py: 3, color: '#94A3B8' }}>
+                      <TableCell colSpan={5} align="center" sx={{ py: 3, color: themeColor('#94A3B8') }}>
                         No target date revisions have occurred for this risk.
                       </TableCell>
                     </TableRow>
                   ) : (
                     formData.targetDateHistory.map((item) => (
                       <TableRow key={item.id} hover>
-                        <TableCell sx={{ fontSize: '0.75rem', color: '#64748B', textDecoration: 'line-through' }}>
+                        <TableCell sx={{ fontSize: '0.75rem', color: themeColor('#64748B'), textDecoration: 'line-through' }}>
                           {item.previousDate}
                         </TableCell>
-                        <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#034638' }}>
+                        <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700, color: themeColor('#034638') }}>
                           {item.newDate}
                         </TableCell>
-                        <TableCell sx={{ fontSize: '0.75rem', color: '#1E293B', fontWeight: 500 }}>
+                        <TableCell sx={{ fontSize: '0.75rem', color: themeColor('#1E293B'), fontWeight: 500 }}>
                           <RichTextView value={item.changeReason} />
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.72rem' }}>
                           {item.changedBy}
                         </TableCell>
-                        <TableCell sx={{ fontSize: '0.7rem', color: '#64748B' }}>
+                        <TableCell sx={{ fontSize: '0.7rem', color: themeColor('#64748B') }}>
                           {item.changedAt}
                         </TableCell>
                       </TableRow>
@@ -963,7 +980,7 @@ export const RiskFormDialog: React.FC<IRiskFormDialogProps> = ({
             <Button
               variant="contained"
               onClick={handleConfirmTargetDateChange}
-              sx={{ backgroundColor: '#034638' }}
+              sx={{ backgroundColor: themeColor('#034638', 'surface') }}
               disabled={isRichTextEmpty(targetDateReasonText)}
             >
               Confirm Revision

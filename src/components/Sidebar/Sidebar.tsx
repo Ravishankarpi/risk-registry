@@ -9,6 +9,8 @@ import {
   IconButton,
   Typography,
   Divider,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
@@ -21,6 +23,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { UserRole } from '../../models';
 import { Tooltip, Chip } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export type NavigationView =
   | 'dashboard'
@@ -48,7 +51,13 @@ export const Sidebar: React.FC<ISidebarProps> = ({
   risksCount,
 }) => {
   const isAdmin = currentRole === 'admin';
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
+  const handleSelect = (view: NavigationView) => {
+    onSelectView(view);
+    if (isMobile && open) onToggle();
+  };
   interface INavItem {
     id: NavigationView;
     title: string;
@@ -71,8 +80,8 @@ export const Sidebar: React.FC<ISidebarProps> = ({
         <Chip
           label={risksCount}
           size="small"
-          customBg="#E8F5E9"
-          customColor="#034638"
+          customBg={themeColor("#E8F5E9", 'surface')}
+          customColor={themeColor("#034638")}
           sx={{ height: 18, fontSize: '0.65rem', minWidth: 22, px: 0.5 }}
         />
       ),
@@ -80,7 +89,7 @@ export const Sidebar: React.FC<ISidebarProps> = ({
     {
       id: 'new_risk',
       title: 'New Risk',
-      icon: <AddCircleOutlineIcon sx={{ fontSize: 20, color: isAdmin ? '#034638' : '#9CA3AF' }} />,
+      icon: <AddCircleOutlineIcon sx={{ fontSize: 20, color: themeColor(isAdmin ? '#034638' : '#9CA3AF') }} />,
       adminOnly: true,
     },
     {
@@ -98,8 +107,8 @@ export const Sidebar: React.FC<ISidebarProps> = ({
         <Chip
           label="Admin Only"
           size="small"
-          customBg="#FCE4EC"
-          customColor="#8A1538"
+          customBg={themeColor("#FCE4EC", 'surface')}
+          customColor={themeColor("#8A1538")}
           sx={{ height: 16, fontSize: '0.6rem' }}
         />
       ),
@@ -107,16 +116,23 @@ export const Sidebar: React.FC<ISidebarProps> = ({
   ];
 
   const sidebarWidth = open ? 210 : 56;
+  const isOverlay = isMobile && open;
 
   return (
+    <>
+      {isOverlay && (
+        <Box
+          onClick={onToggle}
+          sx={{ position: 'absolute', inset: 0, zIndex: 999, backgroundColor: 'rgba(15,23,42,0.35)' }}
+        />
+      )}
     <Box
       sx={{
         width: sidebarWidth,
         minWidth: sidebarWidth,
         maxWidth: sidebarWidth,
-        height: 'calc(100vh - 50px)',
-        backgroundColor: '#FFFFFF',
-        borderRight: '1px solid #E2E8F0',
+        backgroundColor: themeColor('#FFFFFF', 'surface'),
+        borderRight: themeColor('1px solid #E2E8F0', 'border'),
         display: 'flex',
         flexDirection: 'column',
         transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -124,6 +140,13 @@ export const Sidebar: React.FC<ISidebarProps> = ({
         overflowY: 'auto',
         userSelect: 'none',
         zIndex: 1000,
+        ...(isOverlay && {
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          boxShadow: '4px 0 16px rgba(15,23,42,0.18)',
+        }),
       }}
     >
       {/* Sidebar Header with Toggle */}
@@ -134,7 +157,7 @@ export const Sidebar: React.FC<ISidebarProps> = ({
           alignItems: 'center',
           justifyContent: open ? 'space-between' : 'center',
           px: open ? 1.5 : 1,
-          borderBottom: '1px solid #EDF2F7',
+          borderBottom: themeColor('1px solid #EDF2F7', 'border'),
         }}
       >
         {open && (
@@ -142,7 +165,7 @@ export const Sidebar: React.FC<ISidebarProps> = ({
             variant="caption"
             sx={{
               fontWeight: 700,
-              color: '#034638',
+              color: themeColor('#034638'),
               letterSpacing: 0.8,
               textTransform: 'uppercase',
               fontSize: '0.72rem',
@@ -156,9 +179,9 @@ export const Sidebar: React.FC<ISidebarProps> = ({
             size="small"
             onClick={onToggle}
             sx={{
-              color: '#53565A',
+              color: themeColor('#53565A'),
               p: 0.5,
-              '&:hover': { backgroundColor: '#F1F5F9', color: '#034638' },
+              '&:hover': { backgroundColor: themeColor('#F1F5F9', 'surface'), color: themeColor('#034638') },
             }}
           >
             {open ? <MenuOpenIcon sx={{ fontSize: 20 }} /> : <MenuIcon sx={{ fontSize: 20 }} />}
@@ -175,7 +198,7 @@ export const Sidebar: React.FC<ISidebarProps> = ({
           const buttonContent = (
             <ListItemButton
               disabled={isDisabled}
-              onClick={() => !isDisabled && onSelectView(item.id)}
+              onClick={() => !isDisabled && handleSelect(item.id)}
               sx={{
                 minHeight: 38,
                 borderRadius: 1.5,
@@ -183,19 +206,19 @@ export const Sidebar: React.FC<ISidebarProps> = ({
                 py: 0.5,
                 mb: 0.5,
                 justifyContent: open ? 'initial' : 'center',
-                backgroundColor: isSelected ? '#E8F5E9' : 'transparent',
-                color: isSelected ? '#034638' : isDisabled ? '#9CA3AF' : '#334155',
-                borderLeft: isSelected ? '3px solid #034638' : '3px solid transparent',
+                backgroundColor: themeColor(isSelected ? '#E8F5E9' : 'transparent', 'surface'),
+                color: themeColor(isSelected ? '#034638' : isDisabled ? '#9CA3AF' : '#334155'),
+                borderLeft: themeColor(isSelected ? '3px solid #034638' : '3px solid transparent', 'border'),
                 '&:hover': {
-                  backgroundColor: isSelected ? '#E8F5E9' : '#F8FAF9',
-                  color: isSelected ? '#034638' : '#1E293B',
+                  backgroundColor: themeColor(isSelected ? '#E8F5E9' : '#F8FAF9', 'surface'),
+                  color: themeColor(isSelected ? '#034638' : '#1E293B'),
                 },
               }}
             >
               <ListItemIcon
                 sx={{
                   minWidth: open ? 32 : 'auto',
-                  color: isSelected ? '#034638' : isDisabled ? '#9CA3AF' : '#64748B',
+                  color: themeColor(isSelected ? '#034638' : isDisabled ? '#9CA3AF' : '#64748B'),
                   justifyContent: 'center',
                 }}
               >
@@ -222,7 +245,7 @@ export const Sidebar: React.FC<ISidebarProps> = ({
                   />
                   {isDisabled ? (
                     <Tooltip title="Admin role required" placement="left">
-                      <LockOutlinedIcon sx={{ fontSize: 14, color: '#9CA3AF', ml: 0.5, flexShrink: 0 }} />
+                      <LockOutlinedIcon sx={{ fontSize: 14, color: themeColor('#9CA3AF'), ml: 0.5, flexShrink: 0 }} />
                     </Tooltip>
                   ) : (
                     <Box sx={{ flexShrink: 0, display: 'flex' }}>{item.badge}</Box>
@@ -254,8 +277,8 @@ export const Sidebar: React.FC<ISidebarProps> = ({
 
       {/* Footer / Role Indicator */}
       {open && (
-        <Box sx={{ p: 1.5, borderTop: '1px solid #EDF2F7', backgroundColor: '#F8FAF9' }}>
-          <Typography variant="caption" sx={{ fontSize: '0.675rem', color: '#64748B', display: 'block', mb: 0.25 }}>
+        <Box sx={{ p: 1.5, borderTop: themeColor('1px solid #EDF2F7', 'border'), backgroundColor: themeColor('#F8FAF9', 'surface') }}>
+          <Typography variant="caption" sx={{ fontSize: '0.675rem', color: themeColor('#64748B'), display: 'block', mb: 0.25 }}>
             Access Level:
           </Typography>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -264,16 +287,17 @@ export const Sidebar: React.FC<ISidebarProps> = ({
                 width: 7,
                 height: 7,
                 borderRadius: '50%',
-                backgroundColor: isAdmin ? '#2E7D32' : '#0288D1',
+                backgroundColor: themeColor(isAdmin ? '#2E7D32' : '#0288D1'),
               }}
             />
-            <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#034638' }}>
+            <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem', color: themeColor('#034638') }}>
               {isAdmin ? 'Full ITGS Admin' : 'Assigned User View'}
             </Typography>
           </Box>
         </Box>
       )}
     </Box>
+    </>
   );
 };
 

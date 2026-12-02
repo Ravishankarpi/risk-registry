@@ -8,6 +8,7 @@ import {
   SelectChangeEvent,
   FormHelperText,
 } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface IDropdownOption {
   value: string;
@@ -59,12 +60,12 @@ export const Dropdown: React.FC<IDropdownProps> = ({
             display: 'block',
             mb: 0.25,
             fontWeight: 600,
-            color: '#374151',
+            color: themeColor('#374151'),
             fontSize: '0.75rem',
           }}
         >
           {label}
-          {required && <span style={{ color: '#D32F2F', marginLeft: 2 }}>*</span>}
+          {required && <span style={{ color: themeColor('#D32F2F'), marginLeft: 2 }}>*</span>}
         </Typography>
       )}
       <FormControl fullWidth={fullWidth} size={size} error={error} disabled={disabled}>
@@ -74,11 +75,11 @@ export const Dropdown: React.FC<IDropdownProps> = ({
           onChange={handleChange}
           sx={{
             fontSize: '0.8125rem',
-            backgroundColor: disabled ? '#F8FAF9' : '#FFFFFF',
+            backgroundColor: themeColor(disabled ? '#F8FAF9' : '#FFFFFF', 'surface'),
           }}
         >
           {placeholder && !normalizedOptions.some((o) => o.value === '') && (
-            <MenuItem value="" disabled sx={{ fontSize: '0.8rem', color: '#9CA3AF' }}>
+            <MenuItem value="" disabled sx={{ fontSize: '0.8rem', color: themeColor('#9CA3AF') }}>
               <em>{placeholder}</em>
             </MenuItem>
           )}
@@ -91,7 +92,7 @@ export const Dropdown: React.FC<IDropdownProps> = ({
                       width: 8,
                       height: 8,
                       borderRadius: '50%',
-                      backgroundColor: opt.color,
+                      backgroundColor: themeColor(opt.color),
                     }}
                   />
                   <span>{opt.label}</span>

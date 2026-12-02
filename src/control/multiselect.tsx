@@ -11,6 +11,7 @@ import {
   SelectChangeEvent,
   OutlinedInput,
 } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface IMultiSelectProps {
   label?: string;
@@ -60,12 +61,12 @@ export const MultiSelect: React.FC<IMultiSelectProps> = ({
             display: 'block',
             mb: 0.25,
             fontWeight: 600,
-            color: '#374151',
+            color: themeColor('#374151'),
             fontSize: '0.75rem',
           }}
         >
           {label}
-          {required && <span style={{ color: '#D32F2F', marginLeft: 2 }}>*</span>}
+          {required && <span style={{ color: themeColor('#D32F2F'), marginLeft: 2 }}>*</span>}
         </Typography>
       )}
       <FormControl fullWidth={fullWidth} size="small" error={error} disabled={disabled}>
@@ -78,7 +79,7 @@ export const MultiSelect: React.FC<IMultiSelectProps> = ({
           renderValue={(selected) => {
             const list = Array.isArray(selected) ? selected : [];
             if (list.length === 0) {
-              return <em style={{ color: '#9CA3AF', fontSize: '0.8rem' }}>{placeholder}</em>;
+              return <em style={{ color: themeColor('#9CA3AF'), fontSize: '0.8rem' }}>{placeholder}</em>;
             }
             return (
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -90,8 +91,8 @@ export const MultiSelect: React.FC<IMultiSelectProps> = ({
                     sx={{
                       height: 20,
                       fontSize: '0.7rem',
-                      backgroundColor: '#E8F5E9',
-                      color: '#034638',
+                      backgroundColor: themeColor('#E8F5E9', 'surface'),
+                      color: themeColor('#034638'),
                       fontWeight: 600,
                     }}
                   />
@@ -101,7 +102,7 @@ export const MultiSelect: React.FC<IMultiSelectProps> = ({
           }}
           sx={{
             fontSize: '0.8125rem',
-            backgroundColor: disabled ? '#F8FAF9' : '#FFFFFF',
+            backgroundColor: themeColor(disabled ? '#F8FAF9' : '#FFFFFF', 'surface'),
           }}
         >
           {options.map((opt) => {

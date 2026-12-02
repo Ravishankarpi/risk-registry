@@ -1,6 +1,7 @@
 import React from 'react';
 import { Chip as MuiChip, ChipProps as MuiChipProps } from '@mui/material';
 import { RiskRatingType, RiskStatusType } from '../models';
+import { themeColor } from '../theme/theme';
 
 export interface IChipProps extends Omit<MuiChipProps, 'color'> {
   rating?: RiskRatingType;
@@ -79,9 +80,9 @@ export const Chip: React.FC<IChipProps> = ({
       size={size}
       label={label || rating || status}
       sx={{
-        backgroundColor: bg,
-        color: color,
-        border: border,
+        backgroundColor: themeColor(bg, 'surface'),
+        color: themeColor(color),
+        border: themeColor(border, 'border'),
         fontWeight: 600,
         fontSize: '0.72rem',
         height: 22,

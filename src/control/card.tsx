@@ -7,6 +7,7 @@ import {
   Typography,
   Box,
 } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface ICardProps extends Omit<MuiCardProps, 'title'> {
   title?: React.ReactNode;
@@ -29,7 +30,7 @@ export const Card: React.FC<ICardProps> = ({
   return (
     <MuiCard
       sx={{
-        border: '1px solid #E2E8F0',
+        border: themeColor('1px solid #E2E8F0', 'border'),
         borderRadius: 2,
         boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
         overflow: 'hidden',
@@ -41,7 +42,7 @@ export const Card: React.FC<ICardProps> = ({
         <MuiCardHeader
           title={
             typeof title === 'string' ? (
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#034638', fontSize: '0.85rem' }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.85rem' }}>
                 {title}
               </Typography>
             ) : (
@@ -50,7 +51,7 @@ export const Card: React.FC<ICardProps> = ({
           }
           subheader={
             typeof subtitle === 'string' ? (
-              <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.7rem' }}>
+              <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.7rem' }}>
                 {subtitle}
               </Typography>
             ) : (
@@ -61,8 +62,8 @@ export const Card: React.FC<ICardProps> = ({
           sx={{
             py: 1,
             px: 1.5,
-            backgroundColor: headerBg || '#F8FAF9',
-            borderBottom: '1px solid #EDF2F7',
+            backgroundColor: themeColor(headerBg || '#F8FAF9', 'surface'),
+            borderBottom: themeColor('1px solid #EDF2F7', 'border'),
           }}
         />
       )}

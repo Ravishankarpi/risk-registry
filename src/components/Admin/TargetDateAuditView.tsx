@@ -14,6 +14,7 @@ import {
 import SearchIcon from '@mui/icons-material/Search';
 import { IRiskItem, ITargetDateHistory } from '../../models';
 import { Button, TextField, Chip, RichTextView, richTextToPlainText } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export interface ITargetDateAuditViewProps {
   risks: IRiskItem[];
@@ -63,20 +64,20 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: '#8A1538' }}>
+            <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: themeColor('#8A1538') }}>
               Target Date Revision Audit Trail
             </Typography>
-            <Chip label="Admin Only" customBg="#FCE4EC" customColor="#8A1538" size="small" />
+            <Chip label="Admin Only" customBg={themeColor("#FCE4EC", 'surface')} customColor={themeColor("#8A1538")} size="small" />
           </Box>
-          <Typography variant="caption" sx={{ color: '#53565A', fontSize: '0.72rem' }}>
+          <Typography variant="caption" sx={{ color: themeColor('#53565A'), fontSize: '0.72rem' }}>
             Consolidated history of all Target Date revisions, old/new dates, reasons, and actors across the entire QFIT Risk Register.
           </Typography>
         </Box>
       </Box>
 
       {/* Filter / Search Bar */}
-      <Paper elevation={0} sx={{ p: 1, border: '1px solid #E2E8F0', borderRadius: 2, display: 'flex', gap: 1, alignItems: 'center' }}>
-        <Box sx={{ width: 300 }}>
+      <Paper elevation={0} sx={{ p: 1, border: themeColor('1px solid #E2E8F0', 'border'), borderRadius: 2, display: 'flex', gap: 1, alignItems: 'center' }}>
+        <Box sx={{ width: { xs: '100%', sm: 300 } }}>
           <TextField
             placeholder="Search by Risk ID, reason, changed by..."
             value={searchTerm}
@@ -85,7 +86,7 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: '#9CA3AF' }} />
+                    <SearchIcon sx={{ fontSize: 16, color: themeColor('#9CA3AF') }} />
                   </InputAdornment>
                 ),
               },
@@ -95,13 +96,13 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
         <Chip
           label={`${filtered.length} Revisions Recorded`}
           size="small"
-          customBg="#E8F5E9"
-          customColor="#034638"
+          customBg={themeColor("#E8F5E9", 'surface')}
+          customColor={themeColor("#034638")}
         />
       </Paper>
 
       {/* Audit Log Table */}
-      <TableContainer component={Paper} elevation={0} sx={{ border: '1px solid #E2E8F0', borderRadius: 2, flexGrow: 1 }}>
+      <TableContainer component={Paper} elevation={0} sx={{ border: themeColor('1px solid #E2E8F0', 'border'), borderRadius: 2, flexGrow: 1 }}>
         <Table size="small" stickyHeader>
           <TableHead>
             <TableRow>
@@ -118,7 +119,7 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} align="center" sx={{ py: 4, color: '#94A3B8' }}>
+                <TableCell colSpan={8} align="center" sx={{ py: 4, color: themeColor('#94A3B8') }}>
                   No target date revisions match your search.
                 </TableCell>
               </TableRow>
@@ -130,25 +131,25 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
                   onClick={() => onOpenRisk(item.riskObj)}
                   sx={{ cursor: 'pointer' }}
                 >
-                  <TableCell sx={{ fontWeight: 800, color: '#034638', fontSize: '0.75rem' }}>
+                  <TableCell sx={{ fontWeight: 800, color: themeColor('#034638'), fontSize: '0.75rem' }}>
                     {item.riskId}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.75rem', color: '#64748B', textDecoration: 'line-through' }}>
+                  <TableCell sx={{ fontSize: '0.75rem', color: themeColor('#64748B'), textDecoration: 'line-through' }}>
                     {item.previousDate}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700, color: '#034638' }}>
+                  <TableCell sx={{ fontSize: '0.75rem', fontWeight: 700, color: themeColor('#034638') }}>
                     {item.newDate}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.75rem', color: '#1E293B', fontWeight: 500 }}>
+                  <TableCell sx={{ fontSize: '0.75rem', color: themeColor('#1E293B'), fontWeight: 500 }}>
                     <RichTextView value={item.changeReason} />
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.72rem', color: '#334155' }}>
+                  <TableCell sx={{ fontSize: '0.72rem', color: themeColor('#334155') }}>
                     {item.changedBy}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.7rem', color: '#64748B' }}>
+                  <TableCell sx={{ fontSize: '0.7rem', color: themeColor('#64748B') }}>
                     {item.changedAt}
                   </TableCell>
-                  <TableCell sx={{ fontSize: '0.72rem', color: '#475569' }}>
+                  <TableCell sx={{ fontSize: '0.72rem', color: themeColor('#475569') }}>
                     {item.department}
                   </TableCell>
                   <TableCell align="center">
@@ -159,7 +160,7 @@ export const TargetDateAuditView: React.FC<ITargetDateAuditViewProps> = ({ risks
                         e.stopPropagation();
                         onOpenRisk(item.riskObj);
                       }}
-                      sx={{ fontSize: '0.7rem', color: '#034638' }}
+                      sx={{ fontSize: '0.7rem', color: themeColor('#034638') }}
                     >
                       View Risk
                     </Button>

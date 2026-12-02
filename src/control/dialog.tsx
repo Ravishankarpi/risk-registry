@@ -10,6 +10,7 @@ import {
   DialogProps as MuiDialogProps,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import { themeColor } from '../theme/theme';
 
 export interface IDialogProps extends Omit<MuiDialogProps, 'title'> {
   title: React.ReactNode;
@@ -42,6 +43,7 @@ export const Dialog: React.FC<IDialogProps> = ({
         paper: {
           sx: {
             borderRadius: 2,
+            border: themeColor('1px solid #E2E8F0', 'border'),
             overflow: 'hidden',
           },
         },
@@ -52,15 +54,15 @@ export const Dialog: React.FC<IDialogProps> = ({
         sx={{
           m: 0,
           p: '8px 14px',
-          backgroundColor: '#034638',
-          color: '#FFFFFF',
+          backgroundColor: themeColor('#034638', 'surface'),
+          color: themeColor('#FFFFFF'),
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}
       >
         <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#FFFFFF', lineHeight: 1.2 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, color: themeColor('#FFFFFF'), lineHeight: 1.2 }}>
             {title}
           </Typography>
           {subtitle && (
@@ -72,9 +74,10 @@ export const Dialog: React.FC<IDialogProps> = ({
         <IconButton
           aria-label="close"
           onClick={onClose}
+          onMouseDown={(e) => e.preventDefault()}
           size="small"
           sx={{
-            color: '#FFFFFF',
+            color: themeColor('#FFFFFF'),
             p: 0.5,
             '&:hover': { backgroundColor: 'rgba(255,255,255,0.15)' },
           }}
@@ -85,7 +88,7 @@ export const Dialog: React.FC<IDialogProps> = ({
       <DialogContent dividers sx={{ p: 2 }}>
         {children}
       </DialogContent>
-      {actions && <DialogActions sx={{ p: '8px 16px', backgroundColor: '#F8FAF9' }}>{actions}</DialogActions>}
+      {actions && <DialogActions sx={{ p: '8px 16px', backgroundColor: themeColor('#F8FAF9', 'surface') }}>{actions}</DialogActions>}
     </MuiDialog>
   );
 };

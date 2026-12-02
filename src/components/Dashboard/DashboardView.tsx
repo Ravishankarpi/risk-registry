@@ -13,21 +13,19 @@ import {
   TextField,
   ToggleButton,
   ToggleButtonGroup,
+  TablePagination,
 } from '@mui/material';
 import FilterAltOffOutlinedIcon from '@mui/icons-material/FilterAltOffOutlined';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined';
-import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import WhatshotOutlinedIcon from '@mui/icons-material/WhatshotOutlined';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
-import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import { IRiskItem, IUser, UserRole, RiskRatingType, RiskStatusType } from '../../models';
 import { DashboardService, ExportService } from '../../services';
 import { Button, Card, Chip, Tooltip, richTextToPlainText } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export interface IDashboardViewProps {
   risks: IRiskItem[];
@@ -115,6 +113,36 @@ const periodLabel = (d: Date, period: TrendPeriod): string => {
 const ROW_PLOT_HEIGHT = 40;
 const ROW_LABEL_GAP = 16;
 
+const STATUS_CONNECTIONS = [
+  'M50 50 C50 18 25 18 25 18',
+  'M50 50 C50 18 75 18 75 18',
+  'M50 50 C50 82 25 82 25 82',
+  'M50 50 C50 82 75 82 75 82',
+];
+
+const KPI_CARD_SX = {
+  position: 'relative',
+  overflow: 'hidden',
+  borderRadius: 3,
+  color: themeColor('#FFFFFF'),
+  background: themeColor('linear-gradient(135deg, #034638 0%, #0B7A63 60%, #14B8A6 100%)', 'surface'),
+  cursor: 'pointer',
+  transition: 'transform 0.2s ease, box-shadow 0.2s ease',
+  '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 12px 28px rgba(3,70,56,0.3)' },
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    right: -36,
+    top: -36,
+    width: 130,
+    height: 130,
+    borderRadius: '50%',
+    background: 'radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%)',
+  },
+} as const;
+
+const TREND_LABEL_COLUMNS = { xs: '72px 1fr', sm: '96px 1fr' };
+
 const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, labels }) => {
   const anySelected = rows.some((r) => r.selected);
   const max = Math.max(1, ...rows.flatMap((r) => r.counts));
@@ -137,7 +165,7 @@ const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, la
             onClick={row.onClick}
             sx={{
               display: 'grid',
-              gridTemplateColumns: '96px 1fr',
+              gridTemplateColumns: TREND_LABEL_COLUMNS,
               alignItems: 'center',
               gap: 1,
               cursor: 'pointer',
@@ -147,19 +175,19 @@ const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, la
             }}
           >
             <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: '0.7rem', fontWeight: row.selected ? 800 : 700, color: '#1E293B' }}>
+              <Typography noWrap sx={{ fontSize: '0.7rem', fontWeight: row.selected ? 800 : 700, color: themeColor('#1E293B') }}>
                 {row.label}
               </Typography>
-              <Typography sx={{ fontSize: '0.6rem', color: '#64748B' }}>{row.count} risks</Typography>
+              <Typography sx={{ fontSize: '0.6rem', color: themeColor('#64748B') }}>{row.count} risks</Typography>
             </Box>
             <Box sx={{ position: 'relative', height: ROW_LABEL_GAP + ROW_PLOT_HEIGHT }}>
               <Box sx={{ position: 'absolute', left: 0, right: 0, top: ROW_LABEL_GAP, bottom: 0 }}>
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>
-                  <polygon points={`0,100 ${line} 100,100`} fill={row.color} fillOpacity={0.18} />
+                  <polygon points={`0,100 ${line} 100,100`} fill={themeColor(row.color)} fillOpacity={0.18} />
                   <polyline
                     points={line}
                     fill="none"
-                    stroke={row.color}
+                    stroke={themeColor(row.color)}
                     strokeOpacity={0.65}
                     strokeWidth={1.5}
                     strokeLinejoin="round"
@@ -177,9 +205,9 @@ const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, la
                         width: 6,
                         height: 6,
                         borderRadius: '50%',
-                        backgroundColor: row.color,
+                        backgroundColor: themeColor(row.color),
                         opacity: 0.75,
-                        border: '1.5px solid #FFFFFF',
+                        border: themeColor('1.5px solid #FFFFFF', 'border'),
                         transform: 'translate(-50%, -50%)',
                       }}
                     />
@@ -191,7 +219,7 @@ const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, la
                         transform: 'translate(-50%, -140%)',
                         fontSize: '0.55rem',
                         fontWeight: 700,
-                        color: row.color,
+                        color: themeColor(row.color),
                         lineHeight: 1,
                         whiteSpace: 'nowrap',
                       }}
@@ -205,11 +233,11 @@ const TrendRows: React.FC<{ rows: ITrendRow[]; labels: string[] }> = ({ rows, la
           </Box>
         );
       })}
-      <Box sx={{ display: 'grid', gridTemplateColumns: '96px 1fr', gap: 1 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: TREND_LABEL_COLUMNS, gap: 1 }}>
         <Box />
         <Box sx={{ display: 'flex' }}>
           {labels.map((label, i) => (
-            <Typography key={`${label}-${i}`} sx={{ flex: 1, textAlign: 'center', fontSize: '0.55rem', color: '#64748B', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+            <Typography key={`${label}-${i}`} sx={{ flex: 1, textAlign: 'center', fontSize: '0.55rem', color: themeColor('#64748B'), overflow: 'hidden', whiteSpace: 'nowrap' }}>
               {label}
             </Typography>
           ))}
@@ -235,6 +263,8 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<RiskStatusType | null>(null);
   const [selectedDept, setSelectedDept] = useState<string | null>(null);
   const [targetDateFilter, setTargetDateFilter] = useState<'overdue' | 'dueSoon' | null>(null);
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [trendPeriod, setTrendPeriod] = useState<TrendPeriod>('month');
   const [rangeStart, setRangeStart] = useState(() => `${new Date().getFullYear()}-01-01`);
   const [rangeEnd, setRangeEnd] = useState(() => new Date().toISOString().slice(0, 10));
@@ -272,9 +302,16 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
     return result;
   }, [risks, selectedRating, selectedStatus, selectedDept, targetDateFilter]);
 
+  const currentPage = Math.min(page, Math.max(0, Math.ceil(filteredRisks.length / rowsPerPage) - 1));
+  const pagedRisks = useMemo(
+    () => filteredRisks.slice(currentPage * rowsPerPage, (currentPage + 1) * rowsPerPage),
+    [filteredRisks, currentPage, rowsPerPage]
+  );
+
   const hasActiveFilter = Boolean(selectedRating || selectedStatus || selectedDept || targetDateFilter);
 
   const clearFilters = () => {
+    setPage(0);
     setSelectedRating(null);
     setSelectedStatus(null);
     setSelectedDept(null);
@@ -310,70 +347,16 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
 
   const kpiTiles = [
     {
-      key: 'critical',
-      label: 'Critical',
-      hint: 'P0 priority',
-      value: stats.critical,
-      color: '#111827',
-      icon: <WhatshotOutlinedIcon />,
-      active: selectedRating === 'Critical',
-      onClick: () => {
-        setSelectedRating(selectedRating === 'Critical' ? null : 'Critical');
-        setSelectedStatus(null);
-        setTargetDateFilter(null);
-      },
-    },
-    {
-      key: 'high',
-      label: 'High Rating',
-      hint: 'Escalate',
-      value: stats.high,
-      color: '#D32F2F',
-      icon: <WarningAmberOutlinedIcon />,
-      active: selectedRating === 'High',
-      onClick: () => {
-        setSelectedRating(selectedRating === 'High' ? null : 'High');
-        setSelectedStatus(null);
-        setTargetDateFilter(null);
-      },
-    },
-    {
-      key: 'medium',
-      label: 'Medium',
-      hint: 'Monitor closely',
-      value: stats.medium,
-      color: '#B45309',
-      icon: <RemoveCircleOutlineIcon />,
-      active: selectedRating === 'Medium',
-      onClick: () => {
-        setSelectedRating(selectedRating === 'Medium' ? null : 'Medium');
-        setSelectedStatus(null);
-        setTargetDateFilter(null);
-      },
-    },
-    {
-      key: 'low',
-      label: 'Low Rating',
-      hint: 'Under control',
-      value: stats.low,
-      color: '#15803D',
-      icon: <CheckCircleOutlinedIcon />,
-      active: selectedRating === 'Low',
-      onClick: () => {
-        setSelectedRating(selectedRating === 'Low' ? null : 'Low');
-        setSelectedStatus(null);
-        setTargetDateFilter(null);
-      },
-    },
-    {
       key: 'inProgress',
       label: 'In Progress',
       hint: 'Mitigation active',
       value: stats.inProgress,
-      color: '#0369A1',
+      color: '#1D4ED8',
+      background: themeColor('linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 65%, #BFDBFE 100%)', 'surface'),
       icon: <AutorenewIcon />,
       active: selectedStatus === 'In Progress',
       onClick: () => {
+        setPage(0);
         setSelectedStatus(selectedStatus === 'In Progress' ? null : 'In Progress');
         setSelectedRating(null);
         setTargetDateFilter(null);
@@ -384,10 +367,12 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
       label: 'Overdue',
       hint: 'Target date passed',
       value: stats.overdue,
-      color: '#8A1538',
+      color: '#6D28D9',
+      background: themeColor('linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 65%, #DDD6FE 100%)', 'surface'),
       icon: <EventBusyOutlinedIcon />,
       active: targetDateFilter === 'overdue',
       onClick: () => {
+        setPage(0);
         setTargetDateFilter(targetDateFilter === 'overdue' ? null : 'overdue');
         setSelectedRating(null);
         setSelectedStatus(null);
@@ -398,10 +383,12 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
       label: 'Due in 30 Days',
       hint: 'Approaching target date',
       value: stats.dueSoon,
-      color: '#D97706',
+      color: '#C2410C',
+      background: themeColor('linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 65%, #FED7AA 100%)', 'surface'),
       icon: <AccessTimeOutlinedIcon />,
       active: targetDateFilter === 'dueSoon',
       onClick: () => {
+        setPage(0);
         setTargetDateFilter(targetDateFilter === 'dueSoon' ? null : 'dueSoon');
         setSelectedRating(null);
         setSelectedStatus(null);
@@ -416,12 +403,12 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
   return (
     <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1.25, height: '100%', overflowY: 'auto' }}>
       {/* Top Banner & Context */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box>
-          <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: '#034638', display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: themeColor('#034638'), display: 'flex', alignItems: 'center', gap: 1 }}>
             {isAdmin ? 'QFIT Risk Governance Dashboard' : `My Assigned Risks Dashboard (${currentUser.displayName})`}
           </Typography>
-          <Typography variant="caption" sx={{ color: '#53565A', fontSize: '0.72rem' }}>
+          <Typography variant="caption" sx={{ color: themeColor('#53565A'), fontSize: '0.72rem' }}>
             {isAdmin
               ? 'Real-time overview of all enterprise, operational, and technology risks across Qatar Foundation IT.'
               : `Showing risk records where you are assigned as ${currentRole.replace('_', ' ').toUpperCase()}. Click any metric to drill down.`}
@@ -436,7 +423,7 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
               color="inherit"
               onClick={clearFilters}
               startIcon={<FilterAltOffOutlinedIcon sx={{ fontSize: 16 }} />}
-              sx={{ borderColor: '#CBD5E1', fontSize: '0.72rem' }}
+              sx={{ borderColor: themeColor('#CBD5E1', 'border'), fontSize: '0.72rem' }}
             >
               Clear Drill-down
             </Button>
@@ -446,7 +433,7 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
             variant="contained"
             onClick={handleExport}
             startIcon={<FileDownloadOutlinedIcon sx={{ fontSize: 16 }} />}
-            sx={{ backgroundColor: '#034638', fontSize: '0.72rem' }}
+            sx={{ backgroundColor: themeColor('#034638', 'surface'), fontSize: '0.72rem' }}
           >
             Export to Excel
           </Button>
@@ -454,33 +441,16 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
       </Box>
 
       {/* KPI Overview - bento layout: hero summary + metric tiles */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(150px, 0.7fr) 3fr' }, gap: 1.25 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(150px, 0.7fr) minmax(0, 3fr)' }, gap: 1.25 }}>
         <Box
           onClick={clearFilters}
           sx={{
-            position: 'relative',
-            overflow: 'hidden',
+            ...KPI_CARD_SX,
             p: 2,
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'center',
-            borderRadius: 3,
-            color: '#FFFFFF',
-            background: 'linear-gradient(135deg, #034638 0%, #0B7A63 60%, #14B8A6 100%)',
-            boxShadow: !hasActiveFilter ? '0 10px 24px rgba(3,70,56,0.28)' : '0 2px 6px rgba(3,70,56,0.15)',
-            cursor: 'pointer',
-            transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-            '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 12px 28px rgba(3,70,56,0.3)' },
-            '&::after': {
-              content: '""',
-              position: 'absolute',
-              right: -36,
-              top: -36,
-              width: 130,
-              height: 130,
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0) 70%)',
-            },
+            boxShadow: themeColor(!hasActiveFilter ? '0 10px 24px rgba(3,70,56,0.28)' : '0 2px 6px rgba(3,70,56,0.15)', 'border'),
           }}
         >
           <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', opacity: 0.85 }}>
@@ -495,35 +465,22 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
           </Typography>
         </Box>
 
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1 }}>
           {kpiTiles.map((t) => (
             <Box
               key={t.key}
               onClick={t.onClick}
               sx={{
-                position: 'relative',
-                overflow: 'hidden',
+                ...KPI_CARD_SX,
+                color: themeColor('#1E293B'),
+                background: themeColor(t.background, 'surface'),
                 p: '11px 10px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 1,
-                borderRadius: 3,
-                background: t.active ? `linear-gradient(160deg, ${t.color}1A 0%, #FFFFFF 75%)` : '#FFFFFF',
-                border: `1px solid ${t.active ? t.color : '#E2E8F0'}`,
-                boxShadow: t.active ? `0 8px 20px ${t.color}26` : '0 1px 2px rgba(15,23,42,0.04)',
-                cursor: 'pointer',
-                transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 10px 20px ${t.color}1F` },
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  left: 0,
-                  top: 12,
-                  bottom: 12,
-                  width: 3,
-                  borderRadius: 2,
-                  backgroundColor: t.color,
-                },
+                border: themeColor(`1px solid ${t.active ? t.color : `${t.color}26`}`, 'border'),
+                boxShadow: themeColor(t.active ? `0 0 0 1px ${t.color}, 0 3px 10px ${t.color}1A` : '0 1px 4px rgba(15,23,42,0.06)', 'border'),
+                '&:hover': { transform: 'translateY(-2px)', boxShadow: themeColor(`0 4px 12px ${t.color}1A`, 'border') },
               }}
             >
               <Box
@@ -535,22 +492,22 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: `${t.color}14`,
-                  color: t.color,
+                  backgroundColor: themeColor(`${t.color}14`, 'surface'),
+                  color: themeColor(t.color),
                   '& svg': { fontSize: 14 },
                 }}
               >
                 {t.icon}
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: '0.68rem', fontWeight: 700, color: '#1E293B', lineHeight: 1.2 }}>{t.label}</Typography>
+                <Typography sx={{ fontSize: '0.68rem', fontWeight: 600, color: themeColor(t.color), lineHeight: 1.2 }}>{t.label}</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
-                  <Typography sx={{ fontSize: '1.15rem', fontWeight: 800, color: t.color, lineHeight: 1.2 }}>{t.value}</Typography>
-                  <Typography noWrap sx={{ fontSize: '0.6rem', color: '#64748B' }}>{t.hint}</Typography>
+                  <Typography sx={{ fontSize: '1.15rem', fontWeight: 700, color: themeColor(t.color), lineHeight: 1.2 }}>{t.value}</Typography>
+                  <Typography noWrap sx={{ fontSize: '0.6rem', color: themeColor('#475569') }}>{t.hint}</Typography>
                 </Box>
               </Box>
               <Typography
-                sx={{ fontSize: '0.6rem', fontWeight: 700, color: t.color, backgroundColor: `${t.color}14`, px: 0.6, py: 0.2, borderRadius: 1, alignSelf: 'flex-start' }}
+                sx={{ fontSize: '0.6rem', fontWeight: 600, color: themeColor(t.color), backgroundColor: themeColor(`${t.color}0F`, 'surface'), px: 0.6, py: 0.2, borderRadius: 1, alignSelf: 'flex-start' }}
               >
                 {pctOf(t.value)}%
               </Typography>
@@ -595,9 +552,9 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
               fontWeight: 600,
               px: 1.25,
               py: 0.25,
-              color: '#475569',
-              borderColor: '#E2E8F0',
-              '&.Mui-selected': { backgroundColor: '#E0F2FE', color: '#0369A1' },
+              color: themeColor('#475569'),
+              borderColor: themeColor('#E2E8F0', 'border'),
+              '&.Mui-selected': { backgroundColor: themeColor('#E0F2FE', 'surface'), color: themeColor('#0369A1') },
             },
           }}
         >
@@ -616,50 +573,135 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
             rows={stats.byRating.map((item) => ({
               key: item.rating,
               label: item.rating,
-              color: item.color,
+              color: themeColor(item.color),
               count: item.count,
               counts: bucketCounts(risks.filter((r) => r.riskRating === item.rating)),
               selected: selectedRating === item.rating,
-              onClick: () => setSelectedRating(selectedRating === item.rating ? null : item.rating),
+              onClick: () => {
+                setPage(0);
+                setSelectedRating(selectedRating === item.rating ? null : item.rating);
+              },
             }))}
           />
         </Card>
 
         {/* Risk Status Distribution */}
-        <Card title="Risk Status" subtitle="Click a row to filter records">
-          <TrendRows
-            labels={trendLabels}
-            rows={stats.byStatus.map((item) => ({
-              key: item.status,
-              label: item.status,
-              color: item.color,
-              count: item.count,
-              counts: bucketCounts(risks.filter((r) => r.status === item.status)),
-              selected: selectedStatus === item.status,
-              onClick: () => setSelectedStatus(selectedStatus === item.status ? null : item.status),
-            }))}
-          />
+        <Card title="Risk Status" subtitle="Status constellation: select a node to drill down">
+          <Box sx={{ position: 'relative', height: 248 }}>
+            <Box
+              component="svg"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+            >
+              {stats.byStatus.map((item, index) => (
+                <path
+                  key={item.status}
+                  d={STATUS_CONNECTIONS[index]}
+                  fill="none"
+                  stroke={themeColor(item.color)}
+                  strokeOpacity={0.3}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 5"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </Box>
+            <Box
+              sx={{
+                position: 'absolute',
+                left: '50%',
+                top: '50%',
+                width: 72,
+                height: 72,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transform: 'translate(-50%, -50%) rotate(45deg)',
+                borderRadius: 2,
+                border: themeColor('1px solid #CCE5DE', 'border'),
+                background: themeColor('linear-gradient(135deg, #F0FDFA, #E2E8F0)', 'surface'),
+                boxShadow: '0 4px 16px rgba(3,70,56,0.08)',
+                pointerEvents: 'none',
+              }}
+            >
+              <Box sx={{ transform: 'rotate(-45deg)', textAlign: 'center' }}>
+                <Typography sx={{ fontSize: '1.2rem', fontWeight: 800, color: themeColor('#034638'), lineHeight: 1.2 }}>{stats.total}</Typography>
+                <Typography sx={{ fontSize: '0.55rem', fontWeight: 600, color: themeColor('#64748B'), letterSpacing: 1 }}>IN VIEW</Typography>
+              </Box>
+            </Box>
+            <Box sx={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, alignContent: 'space-between', height: '100%' }}>
+            {stats.byStatus.map((item) => {
+              const pct = pctOf(item.count);
+              const isSelected = selectedStatus === item.status;
+
+              return (
+                <Box
+                  component="button"
+                  type="button"
+                  key={item.status}
+                  aria-label={`${item.status}: ${item.count} risks (${pct}%)`}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setPage(0);
+                    setSelectedStatus(isSelected ? null : item.status);
+                  }}
+                  sx={{
+                    p: 1,
+                    minHeight: 78,
+                    borderRadius: 2,
+                    textAlign: 'left',
+                    font: 'inherit',
+                    border: themeColor(`1px solid ${isSelected ? item.color : `${item.color}26`}`, 'border'),
+                    background: themeColor(`linear-gradient(135deg, #FFFFFF 0%, ${item.color}0A 100%)`, 'surface'),
+                    boxShadow: themeColor(isSelected ? `0 0 0 2px ${item.color}26` : '0 1px 3px rgba(15,23,42,0.03)', 'border'),
+                    cursor: 'pointer',
+                    '&:hover': { borderColor: themeColor(item.color, 'border'), backgroundColor: themeColor(`${item.color}08`, 'surface') },
+                    '&:focus-visible': { outline: themeColor(`2px solid ${item.color}`, 'border'), outlineOffset: 2 },
+                  }}
+                >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.75 }}>
+                      <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: themeColor(item.color) }} />
+                      <Typography noWrap sx={{ fontWeight: 600, fontSize: '0.7rem', color: themeColor('#334155') }}>
+                        {item.status}
+                      </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 0.5 }}>
+                    <Typography sx={{ fontSize: '1.25rem', fontWeight: 800, color: themeColor(item.color), lineHeight: 1 }}>{item.count}</Typography>
+                    <Typography sx={{ fontSize: '0.65rem', fontWeight: 600, color: themeColor(item.color), backgroundColor: themeColor(`${item.color}14`, 'surface'), px: 0.75, py: 0.25, borderRadius: 1 }}>
+                      {pct}%
+                    </Typography>
+                  </Box>
+                </Box>
+              );
+            })}
+            </Box>
+          </Box>
         </Card>
 
         {/* Department Breakdown */}
         <Card title="Department" subtitle="Click department to isolate risks">
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, maxHeight: 155, overflowY: 'auto' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             {stats.byDepartment.map((item) => {
               const isSelected = selectedDept === item.name;
               return (
                 <Box
                   key={item.name}
-                  onClick={() => setSelectedDept(isSelected ? null : item.name)}
+                  onClick={() => {
+                    setPage(0);
+                    setSelectedDept(isSelected ? null : item.name);
+                  }}
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     p: '3px 6px',
                     borderRadius: 1,
-                    backgroundColor: isSelected ? '#E8F5E9' : 'transparent',
-                    border: isSelected ? '1px solid #034638' : '1px solid transparent',
+                    backgroundColor: themeColor(isSelected ? '#E8F5E9' : 'transparent', 'surface'),
+                    border: themeColor(isSelected ? '1px solid #034638' : '1px solid transparent', 'border'),
                     cursor: 'pointer',
-                    '&:hover': { backgroundColor: '#F1F7F4' },
+                    '&:hover': { backgroundColor: themeColor('#F1F7F4', 'surface') },
                   }}
                 >
                   <Typography variant="body2" sx={{ fontSize: '0.75rem', fontWeight: isSelected ? 700 : 500 }}>
@@ -668,8 +710,8 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
                   <Chip
                     label={`${item.count} risks`}
                     size="small"
-                    customBg={isSelected ? '#034638' : '#F1F5F9'}
-                    customColor={isSelected ? '#FFFFFF' : '#334155'}
+                    customBg={themeColor(isSelected ? '#034638' : '#F1F5F9', 'surface')}
+                    customColor={themeColor(isSelected ? '#FFFFFF' : '#334155')}
                     sx={{ height: 18, fontSize: '0.65rem' }}
                   />
                 </Box>
@@ -682,17 +724,17 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
       {/* Drill-Down Risk Table Section (BRD 329: "Selecting a chart value or filter SHALL display the corresponding risk records in a list beneath the chart area") */}
       <Card
         title={
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
             <span>Filtered Risks Drill-Down</span>
             <Chip
               label={`${filteredRisks.length} records`}
               size="small"
-              customBg="#034638"
-              customColor="#FFFFFF"
+              customBg={themeColor("#034638", 'surface')}
+              customColor={themeColor("#FFFFFF")}
               sx={{ height: 18, fontSize: '0.65rem' }}
             />
             {hasActiveFilter && (
-              <Typography variant="caption" sx={{ color: '#8A1538', fontWeight: 600, fontSize: '0.72rem' }}>
+              <Typography variant="caption" sx={{ color: themeColor('#8A1538'), fontWeight: 600, fontSize: '0.72rem' }}>
                 (Filtered by: {[selectedRating, selectedStatus, selectedDept, targetDateFilter].filter(Boolean).join(', ')})
               </Typography>
             )}
@@ -704,7 +746,7 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
             variant="text"
             onClick={onNavigateToRegister}
             endIcon={<OpenInNewOutlinedIcon sx={{ fontSize: 14 }} />}
-            sx={{ fontSize: '0.72rem', color: '#034638' }}
+            sx={{ fontSize: '0.72rem', color: themeColor('#034638') }}
           >
             Open Full Register
           </Button>
@@ -728,26 +770,26 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
             <TableBody>
               {filteredRisks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 3, color: '#64748B' }}>
+                  <TableCell colSpan={8} align="center" sx={{ py: 3, color: themeColor('#64748B') }}>
                     No risk records match the active drill-down filter.
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredRisks.map((risk) => (
+                pagedRisks.map((risk) => (
                   <TableRow
                     key={risk.id}
                     hover
                     onClick={() => onOpenRisk(risk)}
                     sx={{ cursor: 'pointer' }}
                   >
-                    <TableCell sx={{ fontWeight: 700, color: '#034638', fontSize: '0.75rem' }}>
+                    <TableCell sx={{ fontWeight: 700, color: themeColor('#034638'), fontSize: '0.75rem' }}>
                       {risk.riskId}
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.75rem', lineHeight: 1.2 }}>
                         {richTextToPlainText(risk.riskDescription || risk.controlGap || '')}
                       </Typography>
-                      <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.675rem', display: 'block' }}>
+                      <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.675rem', display: 'block' }}>
                         Dept: {risk.riskOwnerDepartment} • Cat: {risk.riskCategorization}
                       </Typography>
                     </TableCell>
@@ -768,13 +810,13 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
                               key={ao}
                               label={ao}
                               size="small"
-                              customBg="#F1F5F9"
-                              customColor="#334155"
+                              customBg={themeColor("#F1F5F9", 'surface')}
+                              customColor={themeColor("#334155")}
                               sx={{ height: 18, fontSize: '0.65rem' }}
                             />
                           ))
                         ) : (
-                          <Typography variant="caption" sx={{ color: '#9CA3AF' }}>Unassigned</Typography>
+                          <Typography variant="caption" sx={{ color: themeColor('#9CA3AF') }}>Unassigned</Typography>
                         )}
                       </Box>
                     </TableCell>
@@ -789,7 +831,7 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
                             e.stopPropagation();
                             onOpenRisk(risk);
                           }}
-                          sx={{ p: 0.5, color: '#034638' }}
+                          sx={{ p: 0.5, color: themeColor('#034638') }}
                         >
                           <OpenInNewOutlinedIcon sx={{ fontSize: 16 }} />
                         </IconButton>
@@ -801,6 +843,23 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
             </TableBody>
           </Table>
         </TableContainer>
+        <TablePagination
+          component="div"
+          count={filteredRisks.length}
+          page={currentPage}
+          onPageChange={(_, newPage) => setPage(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => {
+            setRowsPerPage(Number(e.target.value));
+            setPage(0);
+          }}
+          rowsPerPageOptions={[10, 25, 50]}
+          sx={{
+            borderTop: themeColor('1px solid #E2E8F0', 'border'),
+            '& .MuiTablePagination-toolbar': { minHeight: 36 },
+            '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': { fontSize: '0.75rem' },
+          }}
+        />
       </Card>
     </Box>
   );

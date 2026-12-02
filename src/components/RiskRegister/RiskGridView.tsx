@@ -12,6 +12,8 @@ import {
   InputAdornment,
   IconButton,
   TablePagination,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
@@ -20,10 +22,12 @@ import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined';
 import CommentOutlinedIcon from '@mui/icons-material/CommentOutlined';
+import MoreVertIcon from '@mui/icons-material/MoreVert';
 import EventBusyOutlinedIcon from '@mui/icons-material/EventBusyOutlined';
 import { IRiskItem, IUser, UserRole, IMasterData } from '../../models';
 import { ExportService } from '../../services';
-import { Button, TextField, Dropdown, Chip, Tooltip, Dialog, richTextToPlainText } from '../../control';
+import { Button, TextField, Dropdown, Chip, Tooltip, Dialog, Menu, richTextToPlainText } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export interface IRiskGridViewProps {
   risks: IRiskItem[];
@@ -31,6 +35,7 @@ export interface IRiskGridViewProps {
   currentRole: UserRole;
   masterData: IMasterData;
   onOpenRisk: (risk: IRiskItem) => void;
+  onOpenUpdates: (risk: IRiskItem) => void;
   onCreateRisk: () => void;
   onDeleteRisk: (riskId: string) => void;
 }
@@ -41,10 +46,13 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
   currentRole,
   masterData,
   onOpenRisk,
+  onOpenUpdates,
   onCreateRisk,
   onDeleteRisk,
 }) => {
   const isAdmin = currentRole === 'admin';
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,6 +67,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
 
   // Delete confirmation
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [actionMenu, setActionMenu] = useState<{ anchorEl: HTMLElement; risk: IRiskItem } | null>(null);
 
   const filteredRisks = useMemo(() => {
     return risks.filter((r) => {
@@ -99,20 +108,20 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: '#034638' }}>
+            <Typography variant="h2" sx={{ fontSize: '1.15rem', fontWeight: 700, color: themeColor('#034638') }}>
               Risk Register Management
             </Typography>
             {!isAdmin && (
               <Chip
                 label={`Queue: ${currentUser.displayName} (${currentRole.replace('_', ' ')})`}
                 size="small"
-                customBg="#E8F5E9"
-                customColor="#034638"
+                customBg={themeColor("#E8F5E9", 'surface')}
+                customColor={themeColor("#034638")}
                 sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }}
               />
             )}
           </Box>
-          <Typography variant="caption" sx={{ color: '#53565A', fontSize: '0.72rem' }}>
+          <Typography variant="caption" sx={{ color: themeColor('#53565A'), fontSize: '0.72rem' }}>
             {isAdmin
               ? `Displaying all ${filteredRisks.length} organizational risks with full administrative privileges.`
               : `Displaying ${filteredRisks.length} risk(s) where ${currentUser.displayName} is assigned as ${currentRole.replace('_', ' ').toUpperCase()} (or designated team member).`}
@@ -126,7 +135,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
               variant="contained"
               onClick={onCreateRisk}
               startIcon={<AddIcon sx={{ fontSize: 16 }} />}
-              sx={{ backgroundColor: '#034638', fontSize: '0.75rem', fontWeight: 700 }}
+              sx={{ backgroundColor: themeColor('#034638', 'surface'), fontSize: '0.75rem', fontWeight: 700 }}
             >
               New Risk Record
             </Button>
@@ -137,7 +146,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
             variant="outlined"
             onClick={handleExport}
             startIcon={<FileDownloadOutlinedIcon sx={{ fontSize: 16 }} />}
-            sx={{ borderColor: '#CBD5E1', color: '#034638', fontSize: '0.72rem' }}
+            sx={{ borderColor: themeColor('#CBD5E1', 'border'), color: themeColor('#034638'), fontSize: '0.72rem' }}
           >
             Export to Excel
           </Button>
@@ -149,16 +158,16 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
         elevation={0}
         sx={{
           p: '8px 12px',
-          border: '1px solid #E2E8F0',
+          border: themeColor('1px solid #E2E8F0', 'border'),
           borderRadius: 2,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: themeColor('#FFFFFF', 'surface'),
           display: 'flex',
           flexWrap: 'wrap',
           alignItems: 'center',
           gap: 1,
         }}
       >
-        <Box sx={{ width: 220 }}>
+        <Box sx={{ width: { xs: '100%', sm: 220 } }}>
           <TextField
             placeholder="Search Risk ID, title, owner..."
             value={searchTerm}
@@ -170,7 +179,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 16, color: '#9CA3AF' }} />
+                    <SearchIcon sx={{ fontSize: 16, color: themeColor('#9CA3AF') }} />
                   </InputAdornment>
                 ),
               },
@@ -178,7 +187,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           />
         </Box>
 
-        <Box sx={{ width: 140 }}>
+        <Box sx={{ width: { xs: '100%', sm: 140 } }}>
           <Dropdown
             value={filterDept}
             onChange={(v) => {
@@ -189,7 +198,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           />
         </Box>
 
-        <Box sx={{ width: 130 }}>
+        <Box sx={{ width: { xs: '100%', sm: 130 } }}>
           <Dropdown
             value={filterRating}
             onChange={(v) => {
@@ -200,7 +209,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           />
         </Box>
 
-        <Box sx={{ width: 130 }}>
+        <Box sx={{ width: { xs: '100%', sm: 130 } }}>
           <Dropdown
             value={filterStatus}
             onChange={(v) => {
@@ -211,7 +220,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           />
         </Box>
 
-        <Box sx={{ width: 130 }}>
+        <Box sx={{ width: { xs: '100%', sm: 130 } }}>
           <Dropdown
             value={filterCategory}
             onChange={(v) => {
@@ -234,19 +243,120 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
               setFilterCategory('ALL');
               setPage(0);
             }}
-            sx={{ fontSize: '0.72rem', color: '#D32F2F', px: 1 }}
+            sx={{ fontSize: '0.72rem', color: themeColor('#D32F2F'), px: 1 }}
           >
             Reset Filters
           </Button>
         )}
       </Paper>
 
+      {/* Mobile card list */}
+      {isMobile && (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {pagedRisks.length === 0 ? (
+            <Paper
+              elevation={0}
+              sx={{ p: 3, textAlign: 'center', border: themeColor('1px solid #E2E8F0', 'border'), borderRadius: 2, color: themeColor('#64748B') }}
+            >
+              <Typography variant="body2">No risks match your filter or search criteria.</Typography>
+            </Paper>
+          ) : (
+            pagedRisks.map((risk) => {
+              const overdue = isOverdue(risk.targetDate, risk.status);
+
+              return (
+                <Paper
+                  key={risk.id}
+                  elevation={0}
+                  onClick={() => onOpenRisk(risk)}
+                  sx={{
+                    p: 1.5,
+                    cursor: 'pointer',
+                    border: themeColor('1px solid #E2E8F0', 'border'),
+                    borderRadius: 2,
+                    backgroundColor: themeColor('#FFFFFF', 'surface'),
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 800, color: themeColor('#034638'), fontSize: '0.8rem' }}>
+                        {risk.riskId}
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          fontSize: '0.78rem',
+                          lineHeight: 1.3,
+                          color: themeColor('#1E293B'),
+                          mt: 0.25,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {richTextToPlainText(risk.riskDescription || risk.controlGap || '')}
+                      </Typography>
+                    </Box>
+                    <IconButton
+                      size="small"
+                      aria-label={`Actions for ${risk.riskId}`}
+                      aria-haspopup="menu"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setActionMenu({ anchorEl: e.currentTarget, risk });
+                      }}
+                      sx={{ p: 0.5, color: themeColor('#034638'), flexShrink: 0 }}
+                    >
+                      <MoreVertIcon sx={{ fontSize: 18 }} />
+                    </IconButton>
+                  </Box>
+
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 0.75, mt: 1 }}>
+                    <Chip rating={risk.riskRating} />
+                    <Chip status={risk.status} />
+                  </Box>
+
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 1.5, rowGap: 0.5, mt: 1, fontSize: '0.72rem' }}>
+                    <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: 'inherit' }}>Target Date</Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{ fontSize: 'inherit', fontWeight: overdue ? 700 : 500, color: themeColor(overdue ? '#8A1538' : '#334155') }}
+                    >
+                      {risk.targetDate || 'None'}
+                      {overdue && ' (overdue)'}
+                    </Typography>
+
+                    <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: 'inherit' }}>Risk Owner</Typography>
+                    <Typography variant="caption" sx={{ fontSize: 'inherit', fontWeight: 600, color: themeColor('#1E293B') }}>
+                      {risk.riskOwner || 'None'}
+                      {risk.secondaryRiskOwner && ` (2nd: ${risk.secondaryRiskOwner})`}
+                    </Typography>
+
+                    <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: 'inherit' }}>Action Owners</Typography>
+                    <Typography variant="caption" sx={{ fontSize: 'inherit', color: themeColor('#334155') }}>
+                      {risk.actionOwners && risk.actionOwners.length > 0 ? risk.actionOwners.join(', ') : 'None'}
+                    </Typography>
+
+                    <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: 'inherit' }}>Department</Typography>
+                    <Typography variant="caption" sx={{ fontSize: 'inherit', color: themeColor('#475569') }}>
+                      {risk.riskOwnerDepartment || 'None'}
+                    </Typography>
+                  </Box>
+                </Paper>
+              );
+            })
+          )}
+        </Box>
+      )}
+
       {/* Main Dense Table */}
+      {!isMobile && (
       <TableContainer
         component={Paper}
         elevation={0}
         sx={{
-          border: '1px solid #E2E8F0',
+          border: themeColor('1px solid #E2E8F0', 'border'),
           borderRadius: 2,
           flexGrow: 1,
           maxHeight: 'calc(100vh - 220px)',
@@ -264,14 +374,13 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
               <TableCell sx={{ width: 130 }}>Risk Owner</TableCell>
               <TableCell sx={{ minWidth: 160 }}>Action Owners (Multiple)</TableCell>
               <TableCell sx={{ width: 110 }}>Department</TableCell>
-              <TableCell sx={{ width: 85 }} align="center">Updates</TableCell>
               <TableCell sx={{ width: 95 }} align="center">Actions</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {pagedRisks.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} align="center" sx={{ py: 4, color: '#64748B' }}>
+                <TableCell colSpan={9} align="center" sx={{ py: 4, color: themeColor('#64748B') }}>
                   No risks match your filter or search criteria.
                 </TableCell>
               </TableRow>
@@ -287,17 +396,17 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
                     sx={{ cursor: 'pointer' }}
                   >
                     {/* Risk ID */}
-                    <TableCell sx={{ fontWeight: 800, color: '#034638', fontSize: '0.75rem' }}>
+                    <TableCell sx={{ fontWeight: 800, color: themeColor('#034638'), fontSize: '0.75rem' }}>
                       {risk.riskId}
                     </TableCell>
 
                     {/* Description */}
                     <TableCell>
-                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.75rem', lineHeight: 1.25, color: '#1E293B' }}>
+                      <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.75rem', lineHeight: 1.25, color: themeColor('#1E293B') }}>
                         {richTextToPlainText(risk.riskDescription || risk.controlGap || '')}
                       </Typography>
                       {risk.controlGap && risk.riskDescription && (
-                        <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.675rem', display: 'block', mt: 0.25 }} noWrap>
+                        <Typography variant="caption" sx={{ color: themeColor('#64748B'), fontSize: '0.675rem', display: 'block', mt: 0.25 }} noWrap>
                           Gap: {richTextToPlainText(risk.controlGap)}
                         </Typography>
                       )}
@@ -318,14 +427,14 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {overdue && (
                           <Tooltip title="Target Date has passed and risk remains open">
-                            <EventBusyOutlinedIcon sx={{ fontSize: 14, color: '#8A1538' }} />
+                            <EventBusyOutlinedIcon sx={{ fontSize: 14, color: themeColor('#8A1538') }} />
                           </Tooltip>
                         )}
                         <Typography
                           variant="caption"
                           sx={{
                             fontWeight: overdue ? 700 : 500,
-                            color: overdue ? '#8A1538' : '#334155',
+                            color: themeColor(overdue ? '#8A1538' : '#334155'),
                             fontSize: '0.72rem',
                           }}
                         >
@@ -335,14 +444,14 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
                     </TableCell>
 
                     {/* Risk Owner */}
-                    <TableCell sx={{ fontSize: '0.75rem', color: '#1E293B', fontWeight: 600 }}>
+                    <TableCell sx={{ fontSize: '0.75rem', color: themeColor('#1E293B'), fontWeight: 600 }}>
                       <Box>
                         <span>{risk.riskOwner}</span>
                         {risk.secondaryRiskOwner && (
                           <Typography
                             variant="caption"
                             sx={{
-                              color: '#7B1FA2',
+                              color: themeColor('#7B1FA2'),
                               display: 'block',
                               fontSize: '0.675rem',
                               fontWeight: 600,
@@ -365,57 +474,37 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
                               key={ao}
                               label={ao}
                               size="small"
-                              customBg="#E8F5E9"
-                              customColor="#034638"
+                              customBg={themeColor("#E8F5E9", 'surface')}
+                              customColor={themeColor("#034638")}
                               sx={{ height: 18, fontSize: '0.65rem' }}
                             />
                           ))
                         ) : (
-                          <Typography variant="caption" sx={{ color: '#9CA3AF' }}>None</Typography>
+                          <Typography variant="caption" sx={{ color: themeColor('#9CA3AF') }}>None</Typography>
                         )}
                       </Box>
                     </TableCell>
 
                     {/* Department */}
-                    <TableCell sx={{ fontSize: '0.72rem', color: '#475569' }}>
+                    <TableCell sx={{ fontSize: '0.72rem', color: themeColor('#475569') }}>
                       {risk.riskOwnerDepartment}
-                    </TableCell>
-
-                    {/* Comments / Updates Count */}
-                    <TableCell align="center">
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.25 }}>
-                        <CommentOutlinedIcon sx={{ fontSize: 14, color: '#64748B' }} />
-                        <Typography variant="caption" sx={{ fontWeight: 700, fontSize: '0.72rem', color: '#034638' }}>
-                          {risk.comments?.length || 0}
-                        </Typography>
-                      </Box>
                     </TableCell>
 
                     {/* Actions */}
                     <TableCell align="center" onClick={(e) => e.stopPropagation()}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.25 }}>
-                        <Tooltip title={isAdmin ? 'Edit Risk' : 'View Risk'}>
-                          <IconButton
-                            size="small"
-                            onClick={() => onOpenRisk(risk)}
-                            sx={{ p: 0.5, color: '#034638' }}
-                          >
-                            {isAdmin ? <EditOutlinedIcon sx={{ fontSize: 16 }} /> : <VisibilityOutlinedIcon sx={{ fontSize: 16 }} />}
-                          </IconButton>
-                        </Tooltip>
-
-                        {isAdmin && (
-                          <Tooltip title="Delete Risk Record">
-                            <IconButton
-                              size="small"
-                              onClick={() => setDeleteId(risk.id)}
-                              sx={{ p: 0.5, color: '#D32F2F', '&:hover': { backgroundColor: '#FEE2E2' } }}
-                            >
-                              <DeleteIcon sx={{ fontSize: 16 }} />
-                            </IconButton>
-                          </Tooltip>
-                        )}
-                      </Box>
+                      <Tooltip title="Actions">
+                        <IconButton
+                          size="small"
+                          aria-label={`Actions for ${risk.riskId}`}
+                          aria-haspopup="menu"
+                          aria-controls={actionMenu?.risk.id === risk.id ? 'risk-actions-menu' : undefined}
+                          aria-expanded={actionMenu?.risk.id === risk.id ? 'true' : undefined}
+                          onClick={(e) => setActionMenu({ anchorEl: e.currentTarget, risk })}
+                          sx={{ p: 0.5, color: themeColor('#034638') }}
+                        >
+                          <MoreVertIcon sx={{ fontSize: 18 }} />
+                        </IconButton>
+                      </Tooltip>
                     </TableCell>
                   </TableRow>
                 );
@@ -424,6 +513,34 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           </TableBody>
         </Table>
       </TableContainer>
+      )}
+
+      <Menu
+        id="risk-actions-menu"
+        anchorEl={actionMenu?.anchorEl ?? null}
+        onClose={() => setActionMenu(null)}
+        options={actionMenu ? [
+          {
+            key: 'edit',
+            label: isAdmin ? 'Edit' : 'View',
+            icon: isAdmin ? <EditOutlinedIcon fontSize="small" /> : <VisibilityOutlinedIcon fontSize="small" />,
+            onClick: () => onOpenRisk(actionMenu.risk),
+          },
+          ...(isAdmin ? [{
+            key: 'delete',
+            label: 'Delete',
+            icon: <DeleteIcon fontSize="small" />,
+            color: themeColor('#D32F2F'),
+            onClick: () => setDeleteId(actionMenu.risk.id),
+          }] : []),
+          {
+            key: 'updates',
+            label: `Updates (${actionMenu.risk.comments?.length ?? 0})`,
+            icon: <CommentOutlinedIcon fontSize="small" />,
+            onClick: () => onOpenUpdates(actionMenu.risk),
+          },
+        ] : []}
+      />
 
       {/* Pagination */}
       <TablePagination
@@ -438,7 +555,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
         }}
         rowsPerPageOptions={[5, 10, 25, 50]}
         sx={{
-          borderTop: '1px solid #E2E8F0',
+          borderTop: themeColor('1px solid #E2E8F0', 'border'),
           py: 0,
           '& .MuiTablePagination-toolbar': { minHeight: 36 },
           '& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows': { fontSize: '0.75rem' },
@@ -452,14 +569,32 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
         title="Confirm Deletion"
         subtitle="This action cannot be undone"
         maxWidth="xs"
+        sx={{
+          '& .MuiDialogTitle-root': {
+            p: '14px 20px',
+            backgroundColor: themeColor('#FEE2E2', 'surface'),
+            color: themeColor('#991B1B'),
+            border: themeColor('1px solid #B91C1C', 'border'),
+            '& .MuiTypography-root, & .MuiIconButton-root': { color: themeColor('#991B1B') },
+            '& .MuiIconButton-root:hover': { backgroundColor: themeColor('#FECACA', 'surface') },
+          },
+          '& .MuiDialogContent-root': { p: 3 },
+          '& .MuiDialogActions-root': { p: '14px 24px' },
+        }}
         actions={
-          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', width: '100%' }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, gap: 1.5, justifyContent: 'flex-end', width: '100%' }}>
             <Button variant="outlined" onClick={() => setDeleteId(null)}>
               Cancel
             </Button>
             <Button
-              variant="contained"
+              variant="outlined"
               color="error"
+              sx={{
+                backgroundColor: themeColor('#FEE2E2', 'surface'),
+                color: themeColor('#991B1B'),
+                border: themeColor('1px solid #B91C1C', 'border'),
+                '&:hover': { backgroundColor: themeColor('#FECACA', 'surface'), borderColor: themeColor('#991B1B', 'border') },
+              }}
               onClick={() => {
                 if (deleteId) {
                   onDeleteRisk(deleteId);
@@ -472,7 +607,7 @@ export const RiskGridView: React.FC<IRiskGridViewProps> = ({
           </Box>
         }
       >
-        <Typography variant="body2" sx={{ color: '#374151' }}>
+        <Typography variant="body2" sx={{ color: themeColor('#374151') }}>
           Are you sure you want to permanently delete this risk record from the QFIT Risk Register?
         </Typography>
       </Dialog>

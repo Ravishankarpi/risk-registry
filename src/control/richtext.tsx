@@ -25,6 +25,7 @@ import TextAlign from '@tiptap/extension-text-align';
 import Placeholder from '@tiptap/extension-placeholder';
 import { TextField } from './textfield';
 import { isRichTextEmpty, readLimitedFile, toRichTextHtml, toSafeUrl } from './richTextUtils';
+import { themeColor } from '../theme/theme';
 
 const createExtensions = (placeholder: string) => [
   StarterKit.configure({
@@ -120,9 +121,9 @@ const ToolbarButton: React.FC<{
     onClick={onClick}
     sx={{
       borderRadius: 1,
-      color: active ? '#0B5D3B' : '#374151',
-      backgroundColor: active ? '#E6F4EC' : 'transparent',
-      '&:hover': { backgroundColor: active ? '#D1EBDD' : '#F3F4F6' },
+      color: themeColor(active ? '#0B5D3B' : '#374151'),
+      backgroundColor: themeColor(active ? '#E6F4EC' : 'transparent', 'surface'),
+      '&:hover': { backgroundColor: themeColor(active ? '#D1EBDD' : '#F3F4F6', 'surface') },
     }}
   >
     {children}
@@ -208,8 +209,8 @@ const RichTextToolbar: React.FC<{ editor: Editor | null; focused: boolean }> = (
           gap: 0.25,
           px: 0.5,
           py: 0.25,
-          borderBottom: '1px solid #E5E7EB',
-          backgroundColor: '#F9FAFB',
+          borderBottom: themeColor('1px solid #E5E7EB', 'border'),
+          backgroundColor: themeColor('#F9FAFB', 'surface'),
         }}
       >
         <ToolbarButton title="Format" active={Boolean(formatAnchor)} onClick={(e) => setFormatAnchor(e.currentTarget)}>
@@ -285,7 +286,13 @@ const RichTextToolbar: React.FC<{ editor: Editor | null; focused: boolean }> = (
         </MenuItem>
       </Menu>
 
-      <Dialog open={linkDialogOpen} onClose={() => setLinkDialogOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog
+        open={linkDialogOpen}
+        onClose={() => setLinkDialogOpen(false)}
+        maxWidth="xs"
+        fullWidth
+        slotProps={{ paper: { sx: { border: themeColor('1px solid #E2E8F0', 'border') } } }}
+      >
         <DialogTitle sx={{ fontSize: '1rem', fontWeight: 700 }}>Insert link</DialogTitle>
         <DialogContent>
           <TextField
@@ -302,7 +309,7 @@ const RichTextToolbar: React.FC<{ editor: Editor | null; focused: boolean }> = (
               }
             }}
           />
-          <Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#6B7280' }}>
+          <Typography variant="caption" sx={{ display: 'block', mt: 1, color: themeColor('#6B7280') }}>
             Leave empty and apply to remove the link.
           </Typography>
         </DialogContent>
@@ -327,7 +334,7 @@ const EditorSurface: React.FC<{ editor: Editor | null; minHeight: number; padded
       px: padded ? 1.25 : 0,
       py: padded ? 1 : 0,
       fontSize: '0.8125rem',
-      color: '#111827',
+      color: themeColor('#111827'),
       '& .ProseMirror': {
         minHeight: `${minHeight}px`,
         outline: 'none',
@@ -339,7 +346,7 @@ const EditorSurface: React.FC<{ editor: Editor | null; minHeight: number; padded
       '& .ProseMirror h2': { fontSize: '1.05rem', fontWeight: 700, margin: '0.5em 0 0.3em' },
       '& .ProseMirror h3': { fontSize: '0.95rem', fontWeight: 700, margin: '0.5em 0 0.3em' },
       '& .ProseMirror ul, & .ProseMirror ol': { paddingLeft: '1.5em', margin: '0.25em 0' },
-      '& .ProseMirror a': { color: '#0B5D3B', textDecoration: 'underline' },
+      '& .ProseMirror a': { color: themeColor('#0B5D3B'), textDecoration: 'underline' },
       '& .ProseMirror img': {
         maxWidth: '100%',
         height: 'auto',
@@ -347,10 +354,10 @@ const EditorSurface: React.FC<{ editor: Editor | null; minHeight: number; padded
         borderRadius: 1,
         margin: '0.5em 0',
       },
-      '& .ProseMirror img.ProseMirror-selectedNode': { outline: '2px solid #0B5D3B' },
+      '& .ProseMirror img.ProseMirror-selectedNode': { outline: themeColor('2px solid #0B5D3B', 'border') },
       '& .ProseMirror p.is-editor-empty:first-of-type::before': {
         content: 'attr(data-placeholder)',
-        color: '#9CA3AF',
+        color: themeColor('#9CA3AF'),
         float: 'left',
         height: 0,
         pointerEvents: 'none',
@@ -399,9 +406,9 @@ export const RichText: React.FC<IRichTextProps> = ({
   return (
     <Box sx={{ width: '100%' }}>
       {label && (
-        <Typography variant="caption" sx={{ display: 'block', mb: 0.25, fontWeight: 600, color: '#374151', fontSize: '0.75rem' }}>
+        <Typography variant="caption" sx={{ display: 'block', mb: 0.25, fontWeight: 600, color: themeColor('#374151'), fontSize: '0.75rem' }}>
           {label}
-          {requiredMark && <span style={{ color: '#D32F2F', marginLeft: 2 }}>*</span>}
+          {requiredMark && <span style={{ color: themeColor('#D32F2F'), marginLeft: 2 }}>*</span>}
         </Typography>
       )}
       {!showEditor && (
@@ -418,13 +425,13 @@ export const RichText: React.FC<IRichTextProps> = ({
             py: 0.75,
             font: 'inherit',
             fontSize: '0.8125rem',
-            color: '#9CA3AF',
-            backgroundColor: '#FFFFFF',
+            color: themeColor('#9CA3AF'),
+            backgroundColor: themeColor('#FFFFFF', 'surface'),
             border: '1px dashed',
-            borderColor: error ? '#D32F2F' : '#CBD5E1',
+            borderColor: themeColor(error ? '#D32F2F' : '#CBD5E1', 'border'),
             borderRadius: 1,
             cursor: 'text',
-            '&:hover': { borderColor: '#0B5D3B', color: '#6B7280' },
+            '&:hover': { borderColor: themeColor('#0B5D3B', 'border'), color: themeColor('#6B7280') },
           }}
         >
           {promptText}
@@ -440,18 +447,18 @@ export const RichText: React.FC<IRichTextProps> = ({
         sx={{
           display: showEditor ? 'block' : 'none',
           border: '1px solid',
-          borderColor: error ? '#D32F2F' : '#D1D5DB',
+          borderColor: themeColor(error ? '#D32F2F' : '#D1D5DB', 'border'),
           borderRadius: 1,
           overflow: 'hidden',
-          backgroundColor: disabled ? '#F8FAF9' : '#FFFFFF',
-          '&:focus-within': { borderColor: error ? '#D32F2F' : '#0B5D3B' },
+          backgroundColor: themeColor(disabled ? '#F8FAF9' : '#FFFFFF', 'surface'),
+          '&:focus-within': { borderColor: themeColor(error ? '#D32F2F' : '#0B5D3B', 'border') },
         }}
       >
         {!disabled && <RichTextToolbar editor={editor} focused={focused} />}
         <EditorSurface editor={editor} minHeight={minHeight} padded />
       </Box>
       {helperText && (
-        <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: error ? '#D32F2F' : '#6B7280' }}>
+        <Typography variant="caption" sx={{ display: 'block', mt: 0.5, color: themeColor(error ? '#D32F2F' : '#6B7280') }}>
           {helperText}
         </Typography>
       )}

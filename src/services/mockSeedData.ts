@@ -1,5 +1,8 @@
 import { IUser, IMasterData, IReminderConfig, IRiskItem } from '../models';
 
+export const MOCK_RISK_LIMIT = 500;
+export const GENERATED_MOCK_PREFIX = 'risk-mock-';
+
 export const INITIAL_USERS: IUser[] = [
   {
     id: 'user-admin',
@@ -514,9 +517,8 @@ const SAMPLE_RISKS: IRiskItem[] = [
   },
 ];
 
-// Deterministic generated risks spread over the last three years, weighted toward recent weeks,
-// so Day / Week / Month / Quarter / Year dashboard views all have data to show.
-const buildGeneratedRisks = (): IRiskItem[] => {
+// Keep the fixed demo budget spread over the last three years.
+const buildGeneratedRisks = (count: number): IRiskItem[] => {
   let seed = 42;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -549,8 +551,10 @@ const buildGeneratedRisks = (): IRiskItem[] => {
   const categories = ['Process', 'Technology', 'People & Governance', 'Third-Party / Vendor'];
   const sources = ['IT Risk Assessment 2023', 'Periodic Risk Assessment 2025', 'External Audit 2025', 'Internal Security Review'];
 
-  // Last 3 years, one bucket per calendar month. Each month gets 40–110 risks, and no status or rating exceeds MONTH_CAP.
+  const MONTH_COUNT = 36;
   const MONTH_CAP = 30;
+  const monthlyBase = Math.floor(count / MONTH_COUNT);
+  const extraMonths = count % MONTH_COUNT;
   const statusKeys: IRiskItem['status'][] = ['Closed', 'In Progress', 'Accepted', 'Transferred'];
   const ratingKeys: IRiskItem['riskRating'][] = ['Critical', 'High', 'Medium', 'Low'];
   const distribute = (total: number, weights: number[]) => {
@@ -575,13 +579,14 @@ const buildGeneratedRisks = (): IRiskItem[] => {
 
   const monthly: { daysAgo: number; status: IRiskItem['status']; rating: IRiskItem['riskRating'] }[] = [];
   const currentMonthIndex = today.getFullYear() * 12 + today.getMonth();
-  for (let m = currentMonthIndex - 35; m <= currentMonthIndex; m++) {
+  for (let monthIndex = 0; monthIndex < MONTH_COUNT; monthIndex++) {
+    const m = currentMonthIndex - MONTH_COUNT + 1 + monthIndex;
     const year = Math.floor(m / 12);
     const month = m % 12;
     const lastDay = m === currentMonthIndex ? today.getDate() : new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
     // Older months lean Closed and Low; recent months lean In Progress and higher ratings.
     const ageFrac = Math.min(1, Math.max(0, (todayUtc - Date.UTC(year, month, 15)) / DAY_MS / SPAN_DAYS));
-    const total = 40 + Math.floor(rand() * 71);
+    const total = monthlyBase + (monthIndex < extraMonths ? 1 : 0);
     const statusCounts = distribute(total, [
       (0.1 + 0.6 * ageFrac) * (0.5 + rand()),
       (0.6 - 0.3 * ageFrac) * (0.5 + rand()),
@@ -614,7 +619,7 @@ const buildGeneratedRisks = (): IRiskItem[] => {
     const owner = pick(owners);
 
     return {
-      id: `risk-mock-${i + 1}`,
+      id: `${GENERATED_MOCK_PREFIX}${i + 1}`,
       riskId: `${year}-R${100 + i}`,
       source: pick(sources),
       associatedThreats: [threat],
@@ -643,4 +648,7 @@ const buildGeneratedRisks = (): IRiskItem[] => {
   });
 };
 
-export const INITIAL_RISKS: IRiskItem[] = [...SAMPLE_RISKS, ...buildGeneratedRisks()];
+export const INITIAL_RISKS: IRiskItem[] = [
+  ...SAMPLE_RISKS,
+  ...buildGeneratedRisks(MOCK_RISK_LIMIT - SAMPLE_RISKS.length),
+];

@@ -6,6 +6,9 @@ import {
   IconButton,
   Divider,
 } from '@mui/material';
+import { useColorScheme } from '@mui/material/styles';
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
 import NotificationsActiveOutlinedIcon from '@mui/icons-material/NotificationsActiveOutlined';
 import SecurityIcon from '@mui/icons-material/Security';
@@ -16,6 +19,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircle';
 import { authService } from '../../services';
 import { IUser, UserRole } from '../../models';
 import { Button, Chip, Tooltip, Dialog, Dropdown } from '../../control';
+import { themeColor } from '../../theme/theme';
 
 export interface ITopRibbonProps {
   currentUser: IUser;
@@ -33,6 +37,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
   risksCount,
 }) => {
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const { mode, setMode } = useColorScheme();
   const users = authService.getUsers();
 
   const handleUserSelect = (selectedUserId: string) => {
@@ -49,13 +54,13 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
   const getRoleIcon = (role: UserRole) => {
     switch (role) {
       case 'admin':
-        return <SecurityIcon sx={{ fontSize: 16, color: '#FFFFFF' }} />;
+        return <SecurityIcon sx={{ fontSize: 16, color: themeColor('#FFFFFF') }} />;
       case 'risk_owner':
-        return <SupervisorAccountIcon sx={{ fontSize: 16, color: '#FFFFFF' }} />;
+        return <SupervisorAccountIcon sx={{ fontSize: 16, color: themeColor('#FFFFFF') }} />;
       case 'secondary_owner':
-        return <PersonOutlineIcon sx={{ fontSize: 16, color: '#FFFFFF' }} />;
+        return <PersonOutlineIcon sx={{ fontSize: 16, color: themeColor('#FFFFFF') }} />;
       case 'action_owner':
-        return <BuildCircleOutlinedIcon sx={{ fontSize: 16, color: '#FFFFFF' }} />;
+        return <BuildCircleOutlinedIcon sx={{ fontSize: 16, color: themeColor('#FFFFFF') }} />;
     }
   };
 
@@ -76,28 +81,32 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
   return (
     <Box
       sx={{
-        height: 50,
-        backgroundColor: '#FFFFFF', // Clean White ribbon
-        color: '#1E293B',
+        minHeight: 50,
+        flexShrink: 0,
+        backgroundColor: themeColor('#FFFFFF', 'surface'), // Clean White ribbon
+        color: themeColor('#1E293B'),
         display: 'flex',
+        flexWrap: 'wrap',
         alignItems: 'center',
         justifyContent: 'space-between',
-        px: 1.5,
-        borderBottom: '1px solid #E2E8F0',
+        gap: 1,
+        px: { xs: 1, md: 1.5 },
+        py: { xs: 1, md: 0 },
+        borderBottom: themeColor('1px solid #E2E8F0', 'border'),
         boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
         zIndex: 1100,
         position: 'relative',
       }}
     >
       {/* Brand & Title */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
         {/* Sidra Tree Icon Representation */}
         <Box
           sx={{
             width: 30,
             height: 30,
             borderRadius: '50%',
-            backgroundColor: '#034638', // QF Sidra Green circle
+            backgroundColor: themeColor('#034638', 'surface'), // QF Sidra Green circle
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -108,7 +117,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
             sx={{
               fontWeight: 800,
               fontSize: '0.85rem',
-              color: '#FFFFFF',
+              color: themeColor('#FFFFFF'),
               letterSpacing: '-0.5px',
             }}
           >
@@ -122,7 +131,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
             sx={{
               fontWeight: 700,
               fontSize: '0.875rem',
-              color: '#034638', // QF Sidra Green
+              color: themeColor('#034638'), // QF Sidra Green
               letterSpacing: 0.1,
               lineHeight: 1.15,
             }}
@@ -132,9 +141,9 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           <Typography
             variant="caption"
             sx={{
+              display: { xs: 'none', sm: 'block' },
               fontSize: '0.675rem',
-              color: '#53565A', // QF Cool Gray 11
-              display: 'block',
+              color: themeColor('#53565A'), // QF Cool Gray 11
               lineHeight: 1,
             }}
           >
@@ -144,25 +153,28 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
       </Box>
 
       {/* Right Controls: "View As" Persona Switcher & Actions */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, width: { xs: '100%', md: 'auto' } }}>
         {/* Role & Persona Selector Box */}
         <Box
           sx={{
             display: 'flex',
+            flexWrap: { xs: 'wrap', sm: 'nowrap' },
             alignItems: 'center',
             gap: 0.75,
-            backgroundColor: '#F8FAF9',
+            flexGrow: { xs: 1, md: 0 },
+            backgroundColor: themeColor('#F8FAF9', 'surface'),
             borderRadius: 1.5,
             p: '3px 8px',
-            border: '1px solid #E2E8F0',
+            border: themeColor('1px solid #E2E8F0', 'border'),
           }}
         >
           <Typography
             variant="caption"
             sx={{
+              display: { xs: 'none', sm: 'block' },
               fontSize: '0.72rem',
               fontWeight: 700,
-              color: '#034638',
+              color: themeColor('#034638'),
               textTransform: 'uppercase',
               letterSpacing: 0.5,
             }}
@@ -171,7 +183,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           </Typography>
 
           {/* Quick Role Dropdown */}
-          <Box sx={{ width: 145 }}>
+          <Box sx={{ width: { xs: '100%', sm: 145 }, flexGrow: { xs: 1, sm: 0 } }}>
             <Dropdown
               value={currentRole}
               onChange={handleRoleSelect}
@@ -186,7 +198,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           </Box>
 
           {/* User Persona Dropdown */}
-          <Box sx={{ width: 235 }}>
+          <Box sx={{ width: { xs: '100%', sm: 235 }, flexGrow: { xs: 1, sm: 0 } }}>
             <Dropdown
               value={currentUser.id}
               onChange={handleUserSelect}
@@ -202,14 +214,14 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           <Chip
             icon={getRoleIcon(currentRole)}
             label={roleLabelMap[currentRole]}
-            customBg={roleColorMap[currentRole]}
-            customColor="#FFFFFF"
+            customBg={themeColor(roleColorMap[currentRole], 'surface')}
+            customColor={themeColor("#FFFFFF")}
             size="small"
-            sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700 }}
+            sx={{ height: 22, fontSize: '0.7rem', fontWeight: 700, display: { xs: 'none', sm: 'inline-flex' } }}
           />
         </Box>
 
-        <Divider orientation="vertical" flexItem sx={{ borderColor: '#E2E8F0', my: 0.75 }} />
+        <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' }, borderColor: themeColor('#E2E8F0', 'border'), my: 0.75 }} />
 
         {/* User Identity Avatar */}
         <Tooltip title={`${currentUser.displayName} • ${currentUser.jobTitle} (${currentUser.department})`}>
@@ -220,17 +232,18 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
                 height: 28,
                 fontSize: '0.75rem',
                 fontWeight: 700,
-                backgroundColor: '#8A1538',
-                border: '1.5px solid #E2E8F0',
+                backgroundColor: themeColor('#8A1538', 'surface'),
+                color: themeColor('#F8FAF9'),
+                border: themeColor('1.5px solid #E2E8F0', 'border'),
               }}
             >
               {currentUser.avatar || currentUser.displayName.slice(0, 2).toUpperCase()}
             </Avatar>
             <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-              <Typography variant="body2" sx={{ fontSize: '0.75rem', fontWeight: 600, color: '#1E293B', lineHeight: 1.1 }}>
+              <Typography variant="body2" sx={{ fontSize: '0.75rem', fontWeight: 600, color: themeColor('#1E293B'), lineHeight: 1.1 }}>
                 {currentUser.displayName}
               </Typography>
-              <Typography variant="caption" sx={{ fontSize: '0.65rem', color: '#64748B', lineHeight: 1 }}>
+              <Typography variant="caption" sx={{ fontSize: '0.65rem', color: themeColor('#64748B'), lineHeight: 1 }}>
                 {risksCount} {risksCount === 1 ? 'Risk' : 'Risks'} in View
               </Typography>
             </Box>
@@ -244,10 +257,10 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
               size="small"
               onClick={onOpenNotifications}
               sx={{
-                color: '#034638',
-                backgroundColor: '#F1F5F9',
+                color: themeColor('#034638'),
+                backgroundColor: themeColor('#F1F5F9', 'surface'),
                 p: 0.6,
-                '&:hover': { backgroundColor: '#E2E8F0' },
+                '&:hover': { backgroundColor: themeColor('#E2E8F0', 'surface') },
               }}
             >
               <NotificationsActiveOutlinedIcon sx={{ fontSize: 18 }} />
@@ -255,28 +268,47 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           </Tooltip>
         )}
 
+        <Tooltip title={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+          <IconButton
+            size="small"
+            aria-label={mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            onClick={() => setMode(mode === 'dark' ? 'light' : 'dark')}
+            sx={{
+              color: themeColor('#034638'),
+              backgroundColor: themeColor('#F1F5F9', 'surface'),
+              p: 0.6,
+              '&:hover': { backgroundColor: themeColor('#E2E8F0', 'surface') },
+            }}
+          >
+            {mode === 'dark' ? <LightModeOutlinedIcon sx={{ fontSize: 18 }} /> : <DarkModeOutlinedIcon sx={{ fontSize: 18 }} />}
+          </IconButton>
+        </Tooltip>
+
         {/* Reset Demo Data Button */}
         <Tooltip title="Reset all changes back to initial Excel sample data">
           <Button
             size="small"
             variant="outlined"
+            aria-label="Reset Demo Data"
             onClick={() => setResetDialogOpen(true)}
             startIcon={<RestartAltIcon sx={{ fontSize: 16 }} />}
             sx={{
-              color: '#034638',
-              borderColor: '#CBD5E1',
-              backgroundColor: '#FFFFFF',
+              color: themeColor('#034638'),
+              borderColor: themeColor('#CBD5E1', 'border'),
+              backgroundColor: themeColor('#FFFFFF', 'surface'),
               fontSize: '0.72rem',
               py: 0.3,
-              px: 1,
+              px: { xs: 0.75, sm: 1 },
+              minWidth: { xs: 0, sm: 64 },
+              '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 } },
               '&:hover': {
-                borderColor: '#034638',
-                backgroundColor: '#F1F7F4',
-                color: '#034638',
+                borderColor: themeColor('#034638', 'border'),
+                backgroundColor: themeColor('#F1F7F4', 'surface'),
+                color: themeColor('#034638'),
               },
             }}
           >
-            Reset Demo Data
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>Reset Demo Data</Box>
           </Button>
         </Tooltip>
       </Box>
@@ -306,7 +338,7 @@ export const TopRibbon: React.FC<ITopRibbonProps> = ({
           </Box>
         }
       >
-        <Typography variant="body2" sx={{ color: '#374151' }}>
+        <Typography variant="body2" sx={{ color: themeColor('#374151') }}>
           Are you sure you want to restore the risk register and configurations back to the initial sample data from the
           Excel sheet? Any test risks, comments, or master modifications you made will be refreshed.
         </Typography>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Tabs as MuiTabs, Tab as MuiTab, TabsProps as MuiTabsProps, TabProps as MuiTabProps, Box } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface ITabItem {
   key: string;
@@ -30,7 +31,7 @@ export const Tabs: React.FC<ITabsProps> = ({
         sx={{
           minHeight: 36,
           '& .MuiTabs-indicator': {
-            backgroundColor: '#034638',
+            backgroundColor: themeColor('#034638'),
             height: 2.5,
           },
           ...sx,
@@ -57,9 +58,9 @@ export const Tabs: React.FC<ITabsProps> = ({
               fontSize: '0.8rem',
               fontWeight: 600,
               textTransform: 'none',
-              color: '#64748B',
+              color: themeColor('#64748B'),
               '&.Mui-selected': {
-                color: '#034638',
+                color: themeColor('#034638'),
               },
             }}
           />

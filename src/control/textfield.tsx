@@ -5,6 +5,7 @@ import {
   Typography,
   Box,
 } from '@mui/material';
+import { themeColor } from '../theme/theme';
 
 export interface ITextFieldProps extends Omit<MuiTextFieldProps, 'size'> {
   label?: string;
@@ -28,12 +29,12 @@ export const TextField: React.FC<ITextFieldProps> = ({
             display: 'block',
             mb: 0.25,
             fontWeight: 600,
-            color: '#374151',
+            color: themeColor('#374151'),
             fontSize: '0.75rem',
           }}
         >
           {label}
-          {requiredMark && <span style={{ color: '#D32F2F', marginLeft: 2 }}>*</span>}
+          {requiredMark && <span style={{ color: themeColor('#D32F2F'), marginLeft: 2 }}>*</span>}
         </Typography>
       )}
       <MuiTextField
@@ -42,7 +43,7 @@ export const TextField: React.FC<ITextFieldProps> = ({
         sx={{
           '& .MuiInputBase-root': {
             fontSize: '0.8125rem',
-            backgroundColor: rest.disabled ? '#F8FAF9' : '#FFFFFF',
+            backgroundColor: themeColor(rest.disabled ? '#F8FAF9' : '#FFFFFF', 'surface'),
           },
           ...sx,
         }}

@@ -12,6 +12,7 @@ import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import { IReminderConfig } from "../../models";
 import { ConfigService } from "../../services";
 import { Button, TextField, Dropdown, Card, Chip, RichText } from "../../control";
+import { themeColor } from '../../theme/theme';
 
 export interface IConfigReminderViewProps {
   onRefresh?: () => void;
@@ -79,13 +80,13 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
         <Box>
           <Typography
             variant="h2"
-            sx={{ fontSize: "1.15rem", fontWeight: 700, color: "#034638" }}
+            sx={{ fontSize: "1.15rem", fontWeight: 700, color: themeColor("#034638") }}
           >
             Configurations & Notification Reminders
           </Typography>
           <Typography
             variant="caption"
-            sx={{ color: "#53565A", fontSize: "0.72rem" }}
+            sx={{ color: themeColor("#53565A"), fontSize: "0.72rem" }}
           >
             Maintain automated notification rules, reminder intervals before
             Target Dates, and email templates.
@@ -97,7 +98,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
           variant="contained"
           onClick={handleSaveAll}
           startIcon={<SaveOutlinedIcon sx={{ fontSize: 16 }} />}
-          sx={{ backgroundColor: "#034638", fontSize: "0.75rem" }}
+          sx={{ backgroundColor: themeColor("#034638", 'surface'), fontSize: "0.75rem" }}
         >
           Save Configuration
         </Button>
@@ -120,7 +121,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
         <Card
           title={
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-              <AccessTimeOutlinedIcon sx={{ fontSize: 18, color: "#034638" }} />
+              <AccessTimeOutlinedIcon sx={{ fontSize: 18, color: themeColor("#034638") }} />
               <span>Target Date Reminder Intervals</span>
             </Box>
           }
@@ -146,7 +147,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                 >
                   1st Reminder (Long Range):
                 </Typography>
-                <Box sx={{ width: 140 }}>
+                <Box sx={{ width: { xs: 120, sm: 140 } }}>
                   <TextField
                     type="number"
                     value={config.intervalsInDays[0] || 90}
@@ -171,7 +172,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                 >
                   2nd Reminder (Medium Range):
                 </Typography>
-                <Box sx={{ width: 140 }}>
+                <Box sx={{ width: { xs: 120, sm: 140 } }}>
                   <TextField
                     type="number"
                     value={config.intervalsInDays[1] || 30}
@@ -196,7 +197,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                 >
                   3rd Reminder (Final Urgent):
                 </Typography>
-                <Box sx={{ width: 140 }}>
+                <Box sx={{ width: { xs: 120, sm: 140 } }}>
                   <TextField
                     type="number"
                     value={config.intervalsInDays[2] || 14}
@@ -209,13 +210,13 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
               </Box>
             </Box>
 
-            <Box sx={{ mt: 1, pt: 1, borderTop: "1px solid #EDF2F7" }}>
+            <Box sx={{ mt: 1, pt: 1, borderTop: themeColor("1px solid #EDF2F7", 'border') }}>
               <Typography
                 variant="subtitle2"
                 sx={{
                   fontWeight: 700,
                   fontSize: "0.785rem",
-                  color: "#034638",
+                  color: themeColor("#034638"),
                   mb: 0.5,
                 }}
               >
@@ -278,7 +279,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
           title={
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
               <MarkEmailReadOutlinedIcon
-                sx={{ fontSize: 18, color: "#034638" }}
+                sx={{ fontSize: 18, color: themeColor("#034638") }}
               />
               <span>Automated Email Notification Templates</span>
             </Box>
@@ -310,7 +311,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
               <Typography
                 variant="caption"
-                sx={{ fontWeight: 700, fontSize: "0.72rem", color: "#374151" }}
+                sx={{ fontWeight: 700, fontSize: "0.72rem", color: themeColor("#374151") }}
               >
                 Recipients (To):
               </Typography>
@@ -320,8 +321,8 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                     key={r}
                     label={r}
                     size="small"
-                    customBg="#E8F5E9"
-                    customColor="#034638"
+                    customBg={themeColor("#E8F5E9", 'surface')}
+                    customColor={themeColor("#034638")}
                   />
                 ))}
               </Box>
@@ -332,7 +333,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                     sx={{
                       fontWeight: 700,
                       fontSize: "0.72rem",
-                      color: "#374151",
+                      color: themeColor("#374151"),
                       ml: 1,
                     }}
                   >
@@ -344,8 +345,8 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
                         key={r}
                         label={r}
                         size="small"
-                        customBg="#F1F5F9"
-                        customColor="#475569"
+                        customBg={themeColor("#F1F5F9", 'surface')}
+                        customColor={themeColor("#475569")}
                       />
                     ))}
                   </Box>
@@ -369,7 +370,7 @@ export const ConfigReminderView: React.FC<IConfigReminderViewProps> = ({
 
             <Typography
               variant="caption"
-              sx={{ color: "#64748B", fontSize: "0.68rem" }}
+              sx={{ color: themeColor("#64748B"), fontSize: "0.68rem" }}
             >
               Tokens supported: {"{Risk ID}"}, {"{Risk Owner}"}, {"{Old Date}"},{" "}
               {"{New Date}"}, {"{Changed By}"}, {"{Change Reason}"},{" "}

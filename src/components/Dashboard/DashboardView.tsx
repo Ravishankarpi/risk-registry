@@ -752,9 +752,10 @@ export const DashboardView: React.FC<IDashboardViewProps> = ({
           </Button>
         }
         noPadding
+        sx={{ flexShrink: 0 }}
       >
-        <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 250, overflowY: 'auto' }}>
-          <Table size="small" stickyHeader>
+        <TableContainer component={Paper} elevation={0} sx={{ maxHeight: 250, overflow: 'auto' }}>
+          <Table size="small" stickyHeader sx={{ minWidth: 1000 }}>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ width: 90 }}>Risk ID</TableCell>
